@@ -59,10 +59,17 @@ public sealed partial class MainWindow : Window
         if (args.SelectedItem is NavigationViewItem item && item.Tag is string section)
         {
             PageTitle.Text = section;
+            bool isFiles = section == "Files";
+            PageScroll.Visibility = isFiles ? Visibility.Collapsed : Visibility.Visible;
+            FilesPage.Visibility = isFiles ? Visibility.Visible : Visibility.Collapsed;
             Dashboard.Visibility = section == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
+            MemoryPage.Visibility = section == "Memory" ? Visibility.Visible : Visibility.Collapsed;
             StoragePage.Visibility = section == "Storage" ? Visibility.Visible : Visibility.Collapsed;
+            if (section == "Memory") ShowMemory();
+            else StopMemory();
             if (section == "Storage") ShowStorage();
             else _storageScan?.Cancel();
+            if (isFiles) InitializeExplorer();
             PageScroll.ChangeView(null, 0, null, true);
             if (section != "Dashboard") _scan?.Cancel();
             sender.IsPaneOpen = false;

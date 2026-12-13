@@ -124,7 +124,7 @@ internal sealed class CleanupIndex
         "GrShaderCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "CacheStorage",
         "INetCache", "WebCache", "Media Cache", "ImageCache", "Cache_Data", "Cache2",
         "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "npm-cache",
-        "GLCache", "DXCache", "DerivedDataCache", "TempState", "LocalCache", "http-cache"
+        "GLCache", "DXCache", "DerivedDataCache", "http-cache"
     };
 
     private static bool ContainsSegment(ReadOnlySpan<char> path, string segment)
@@ -412,11 +412,14 @@ internal sealed class CleanupIndex
         {
             if (IsBrowserCacheParent(path) || ContainsSegment(path, @"\pip\"))
                 return new(path, "Web caches", "Application cache files", IncludeAllFiles: true, CanPruneEmptyDirs: false);
-            return new(path, "Cache", "Review in the app that created it");
+            if (ContainsSegment(path, @"\AppData\Local") || ContainsSegment(path, @"\ProgramData"))
+                return new(path, "Cache", "Regenerable application cache");
+            return null;
         }
 
-        if (Caches.Contains(name))
-            return new(path, "Cache", "Review in the app that created it");
+        if (Caches.Contains(name) &&
+            (ContainsSegment(path, @"\AppData\Local") || ContainsSegment(path, @"\ProgramData") || ContainsSegment(path, @"\Windows")))
+            return new(path, "Cache", "Regenerable application cache");
 
         if (name.Equals("Temp", StringComparison.OrdinalIgnoreCase) || name.Equals("tmp", StringComparison.OrdinalIgnoreCase))
         {
@@ -425,9 +428,10 @@ internal sealed class CleanupIndex
                                 ContainsSegment(path, @"\Windows") ||
                                 IsDriveRootFolder(path, "Temp") ||
                                 IsDriveRootFolder(path, "tmp");
+            if (!standardTemp) return null;
             return new(path, "Temporary files",
-                standardTemp ? "Temporary files (in-use files are skipped)" : "Some files may still be in use",
-                IncludeAllFiles: standardTemp, CanPruneEmptyDirs: standardTemp);
+                "Temporary files (in-use files are skipped)",
+                IncludeAllFiles: true, CanPruneEmptyDirs: true);
         }
 
         return null;
@@ -469,11 +473,6 @@ internal sealed class CleanupIndex
         ".ucas", ".utoc", ".ddp", ".vpk", ".rpf", ".pck", ".bundle", ".assets", ".uasset",
         ".umap", ".bsa", ".ba2", ".wad", ".mpq", ".vhd", ".vhdx", ".vmdk", ".sqlite", ".sqlite3"
     };
-    private static readonly HashSet<string> ReviewableLargeFiles = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".zip", ".rar", ".7z", ".tar", ".gz", ".iso", ".img", ".mkv", ".mp4", ".avi", ".mov",
-        ".webm", ".wmv", ".m4v", ".flac", ".wav", ".mp3", ".pdf", ".pptx", ".psd", ".tiff"
-    };
 
     private static Dictionary<string, (string, int, string)> BuildRules()
     {
@@ -485,14 +484,10 @@ internal sealed class CleanupIndex
         Add(".tmp .temp .tmpfile .tem .~tmp", "Temporary files", 1, "Temporary file leftover");
         Add(".part .crdownload .partial .download .opdownload .filepart .aria2 .bc! .td", "Incomplete downloads", 1, "Interrupted or partial download");
         Add(".dmp .mdmp .hdmp .dump .crash .wer", "Crash reports", 0, "Crash dump diagnostic file");
-        Add(".log .log1 .log2 .oldlog .trace .trc", "Old logs", 7, "Diagnostic log file");
+        Add(".log .log1 .log2 .oldlog .trace .trc", "Old logs", 14, "Old diagnostic log file");
         Add(".etl .blg .nettrace .diagsession .vsp .speedscope .pma", "Performance traces", 7, "Diagnostic recording or metric file");
-        Add(".bak .backup .bkp .old .orig .wbk .xlk .savbak", "Backup copies", 30, "Verify another working copy exists");
-        Add(".swp .swo .asd .autosave .recovery", "Recovery files", 14, "Editor recovery or swap file");
         Add(".cache .cached .cache2 .shadercache .vscodecache", "Cache", 0, "Cache file");
         Add(".pyc .pyo .tsbuildinfo .ilk .ipch .pch", "Build caches", 7, "Regenerable compiler or build cache");
-        Add(".pek .cfa .sfk .pkf", "Media previews", 14, "Regenerable media peak or index file");
-        Add(".msu", "Update packages", 0, "Standalone Windows update package");
         return rules;
     }
 
@@ -516,7 +511,6 @@ internal sealed class CleanupIndex
         if (entry.Directory.Length == 3 && ProtectedRootFiles.GetAlternateLookup<ReadOnlySpan<char>>().Contains(name))
             return null;
         var ext = Path.GetExtension(name);
-        var stem = Path.GetFileNameWithoutExtension(name);
         const StringComparison ci = StringComparison.OrdinalIgnoreCase;
         var write = entry.LastWriteTimeUtc.UtcDateTime;
         var access = entry.LastAccessTimeUtc.UtcDateTime;
@@ -562,16 +556,7 @@ internal sealed class CleanupIndex
         }
 
         if (InstalledAssets.GetAlternateLookup<ReadOnlySpan<char>>().Contains(ext)) return null;
-
-        bool download = entry.Directory.EndsWith(@"\Downloads", ci) || entry.Directory.Contains(@"\Downloads\", ci);
-        if (!download && (ext.Equals(".exe", ci) || ext.Equals(".msi", ci) || ext.Equals(".msp", ci))) return null;
-
-        bool copy = stem.EndsWith(" - Copy", ci) || stem.StartsWith("Copy of ", ci) || stem.EndsWith(" copy", ci);
-        if (!copy && stem.EndsWith(")"))
-        {
-            int start = stem.LastIndexOf(" (");
-            copy = start > 0 && int.TryParse(stem[(start + 2)..^1], out int n) && n > 0 && n < 1000;
-        }
+        if (ext.Equals(".exe", ci) || ext.Equals(".msi", ci) || ext.Equals(".msp", ci)) return null;
 
         string category, reason;
         if (group != null)
@@ -590,44 +575,11 @@ internal sealed class CleanupIndex
             category = "Explorer caches";
             reason = "Thumbnail or folder display metadata";
         }
-        else if (copy)
-        {
-            category = "Possible copies";
-            reason = "Similar name only · compare contents";
-        }
         else if (days >= 14 && (name.EndsWith(".log.gz", ci) || name.EndsWith(".log.zip", ci) ||
                  (name.Contains(".log.", ci) && int.TryParse(ext.TrimStart('.'), out _))))
         {
             category = "Archived logs";
             reason = "Older diagnostic archive";
-        }
-        else if (download && days >= 14 && ext.ToString().ToLowerInvariant() switch
-            {
-                ".exe" or ".msi" or ".msix" or ".msixbundle" or ".appx" or ".appxbundle" or ".msp" or ".cab" or ".apk" => true,
-                _ => false
-            })
-        {
-            category = "Old installers";
-            reason = "Downloaded package · check installation";
-        }
-        else if (download && days >= 30 && ext.ToString().ToLowerInvariant() is ".zip" or ".rar" or ".7z" or ".gz" or ".tar" or ".xz" or ".bz2" or ".tgz")
-        {
-            category = "Downloaded archives";
-            reason = "Verify extracted contents first";
-        }
-        else if (download && days >= 14 && ext.ToString().ToLowerInvariant() is ".iso" or ".img" or ".dmg")
-        {
-            category = "Disk images";
-            reason = "Check that the image is no longer needed";
-        }
-        else if (days >= 90 && entry.Length >= 100L * 1024 * 1024 &&
-                 ReviewableLargeFiles.GetAlternateLookup<ReadOnlySpan<char>>().Contains(ext) &&
-                 !entry.Directory.Contains(@"\Games\", ci) && !entry.Directory.Contains(@"\steamapps\", ci) &&
-                 !entry.Directory.Contains(@"\Windows\", ci) && !entry.Directory.Contains(@"\Program Files", ci) &&
-                 !entry.Directory.Contains(@"\ProgramData", ci) && !entry.Directory.Contains(@"\AppData", ci))
-        {
-            category = "Inactive files";
-            reason = $"No recorded activity for {days:N0} days · check before removing";
         }
         else return null;
 

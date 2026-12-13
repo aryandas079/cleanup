@@ -68,7 +68,7 @@
                                     <TextBlock Text="{x:Bind Path}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="{x:Bind Size}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                <Button Grid.Column="2" Content="Cleanup" Click="Cleanup_Click" VerticalAlignment="Center"
+                                <Button Grid.Column="2" Content="Permanently delete" Click="Cleanup_Click" VerticalAlignment="Center"
                                         AutomationProperties.HelpText="{x:Bind Path}" />
                             </Grid>
                         </DataTemplate>

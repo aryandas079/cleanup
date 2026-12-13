@@ -183,7 +183,7 @@ public sealed partial class CleanupWindow : Window
                     MaxHeight = Math.Max(120, Surface.ActualHeight - 260),
                     Content = new TextBlock
                     {
-                        Text = $"{scope}\n\nAll matching files ({SystemData.Size(files.Sum(i => i.Bytes))}), including those off screen, will bypass the Recycle Bin. This cannot be undone.\n\nThe list may include personal recordings, backups and files apps still need. Discard keeps everything.\n\n{categories}",
+                        Text = $"{scope}\n\nAll listed unneeded files ({SystemData.Size(files.Sum(i => i.Bytes))}) will be permanently deleted, bypassing the Recycle Bin. This cannot be undone.\n\n{categories}",
                         TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true
                     }
                 }
@@ -219,7 +219,7 @@ public sealed partial class CleanupWindow : Window
             if (_closed || _path != directory || _index != index) return;
             int skipped = result.Done - result.Deleted.Count;
             Notice.Text = $"Deleted {result.Deleted.Count:N0}   ·   {SystemData.Size(result.Deleted.Sum(i => i.Bytes))}" +
-                (skipped > 0 ? $"   ·   {skipped:N0} skipped (in use, access denied, or changed)" : "") +
+                (skipped > 0 ? $"   ·   {skipped:N0} skipped (in use by another app or access denied)" : "") +
                 (result.Done < files.Length ? $"   ·   {files.Length - result.Done:N0} unprocessed" : "");
             if (result.AccessDenied > 0 && !PermanentDeletion.IsAdministrator())
             {
@@ -283,10 +283,10 @@ public sealed partial class CleanupWindow : Window
 
     private async void Cleanup_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: CleanupItem item }) await DeleteFile(item);
+        if (sender is Button { DataContext: CleanupItem item }) await DeleteFile(item, confirm: false);
     }
 
-    private async Task DeleteFile(CleanupItem item)
+    private async Task DeleteFile(CleanupItem item, bool confirm = true)
     {
         if (_dialogOpen || _index == null) return;
         _dialogOpen = true;
@@ -294,7 +294,7 @@ public sealed partial class CleanupWindow : Window
         var directory = _path;
         try
         {
-            if (!await FileActions.ConfirmDelete(Surface.XamlRoot, item) || _closed) return;
+            if (confirm && (!await FileActions.ConfirmDelete(Surface.XamlRoot, item) || _closed)) return;
             if (_index != index || _path != directory)
             {
                 Notice.Text = "The reviewed directory changed. No file was deleted.";
@@ -302,9 +302,9 @@ public sealed partial class CleanupWindow : Window
             }
 
             try { await Task.Run(() => PermanentDeletion.Delete(directory, item)); }
-            catch (Exception error) when (StorageReader.Unavailable(error) || error is System.ComponentModel.Win32Exception)
+            catch (Exception error) when (StorageReader.Unavailable(error) || error is Win32Exception)
             {
-                if (!_closed) Notice.Text = $"Could not delete {item.Name}. {error.Message}";
+                if (!_closed) Notice.Text = $"Could not delete {item.Name}: {error.Message}";
                 return;
             }
 

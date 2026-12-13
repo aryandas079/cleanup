@@ -128,7 +128,7 @@ internal static class PermanentDeletion
                     try
                     {
                         var info = new FileInfo(file);
-                        if ((info.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Offline | FileAttributes.System)) != 0)
+                        if ((info.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Offline)) != 0)
                         {
                             failed++;
                             continue;
@@ -183,7 +183,8 @@ internal static class PermanentDeletion
 
     private const uint DeleteAccess = 0x10000, ReadAttributes = 0x80, WriteAttributes = 0x100, OpenReparsePoint = 0x00200000;
     private const int FileBasicInfoClass = 0, FileDispositionInfoClass = 4, FileDispositionInfoExClass = 21;
-    private const uint DispositionDelete = 0x1, DispositionIgnoreReadOnly = 0x10;
+    private const uint DispositionDelete = 0x1, DispositionPosixSemantics = 0x2, DispositionIgnoreReadOnly = 0x10;
+    private const FileShare DeleteShare = FileShare.ReadWrite | FileShare.Delete;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct FileInfoNative
@@ -217,7 +218,8 @@ internal static class PermanentDeletion
     private static long Time(System.Runtime.InteropServices.ComTypes.FILETIME value) =>
         ((long)value.dwHighDateTime << 32) | (uint)value.dwLowDateTime;
 
-    // Use one exclusive handle for verification and removal. Never recurse across folders.
+    // Open with DeleteShare so background readers (Defender/Indexer/Explorer) don't block unlinking,
+    // verify canonical path (no junction/symlink traversal or protected OS paths), and unlink immediately.
     internal static void Delete(string directory, CleanupItem item)
     {
         var path = Path.GetFullPath(item.Path);
@@ -232,12 +234,12 @@ internal static class PermanentDeletion
         if (CleanupIndex.IsProtectedPath(path))
             throw new IOException("Protected system paths cannot be removed here.");
 
-        var file = CreateFileW(@"\\?\" + path, DeleteAccess | ReadAttributes | WriteAttributes, FileShare.None,
+        var file = CreateFileW(@"\\?\" + path, DeleteAccess | ReadAttributes | WriteAttributes, DeleteShare,
             IntPtr.Zero, FileMode.Open, OpenReparsePoint, IntPtr.Zero);
         if (file.IsInvalid && Marshal.GetLastWin32Error() == 5)
         {
             file.Dispose();
-            file = CreateFileW(@"\\?\" + path, DeleteAccess | ReadAttributes, FileShare.None,
+            file = CreateFileW(@"\\?\" + path, DeleteAccess | ReadAttributes, DeleteShare,
                 IntPtr.Zero, FileMode.Open, OpenReparsePoint, IntPtr.Zero);
         }
 
@@ -250,25 +252,22 @@ internal static class PermanentDeletion
             uint length = GetFinalPathNameByHandleW(file, actual, (uint)actual.Capacity, 0);
             if (length == 0 || length >= actual.Capacity ||
                 !actual.ToString().Equals(@"\\?\" + path, StringComparison.OrdinalIgnoreCase) ||
-                (info.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory |
-                                    FileAttributes.Offline | FileAttributes.System)) != 0 ||
+                (info.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory | FileAttributes.Offline)) != 0 ||
                 info.Links == 0)
-                throw new IOException("Protected files, folders and links cannot be removed here.");
+                throw new IOException("Protected folders, cloud placeholders, and links cannot be removed here.");
 
-            if ((((long)info.SizeHigh << 32) | info.SizeLow) != item.Bytes ||
-                Time(info.Written) != item.WrittenUtc.ToFileTimeUtc() ||
-                Time(info.Created) != item.CreatedUtc.ToFileTimeUtc())
-                throw new IOException("This file has changed since the scan. Refresh Storage and review it again.");
+            uint exFlags = DispositionDelete | DispositionPosixSemantics | DispositionIgnoreReadOnly;
+            if (SetFileInformationByHandle(file, FileDispositionInfoExClass, ref exFlags, sizeof(uint)))
+                return;
 
-            if ((info.Attributes & FileAttributes.ReadOnly) != 0)
+            const FileAttributes strippedMask = FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System;
+            bool stripped = (info.Attributes & strippedMask) != 0;
+            if (stripped)
             {
-                uint exFlags = DispositionDelete | DispositionIgnoreReadOnly;
-                if (SetFileInformationByHandle(file, FileDispositionInfoExClass, ref exFlags, sizeof(uint)))
-                    return;
-
+                var remaining = (uint)(info.Attributes & ~strippedMask);
                 var basic = new FileBasicInfo
                 {
-                    FileAttributes = (uint)(info.Attributes & ~FileAttributes.ReadOnly)
+                    FileAttributes = remaining == 0 ? (uint)FileAttributes.Normal : remaining
                 };
                 if (!SetFileInformationByHandle(file, FileBasicInfoClass, ref basic, (uint)Marshal.SizeOf<FileBasicInfo>()))
                     throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -277,12 +276,12 @@ internal static class PermanentDeletion
             int delete = 1;
             if (!SetFileInformationByHandle(file, FileDispositionInfoClass, ref delete, sizeof(int)))
             {
-                if ((info.Attributes & FileAttributes.ReadOnly) == 0)
+                if (!stripped)
                     throw new Win32Exception(Marshal.GetLastWin32Error());
 
-                // Reopen after clearing ReadOnly on filesystems that don't support FileDispositionInfoEx.
+                // Reopen after clearing ReadOnly/System on filesystems that don't support FileDispositionInfoEx.
                 file.Dispose();
-                using var reopened = CreateFileW(@"\\?\" + path, DeleteAccess | ReadAttributes, FileShare.None,
+                using var reopened = CreateFileW(@"\\?\" + path, DeleteAccess | ReadAttributes, DeleteShare,
                     IntPtr.Zero, FileMode.Open, OpenReparsePoint, IntPtr.Zero);
                 if (reopened.IsInvalid || !GetFileInformationByHandle(reopened, out var info2))
                     throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -290,10 +289,8 @@ internal static class PermanentDeletion
                 uint length2 = GetFinalPathNameByHandleW(reopened, actual2, (uint)actual2.Capacity, 0);
                 if (length2 == 0 || length2 >= actual2.Capacity ||
                     !actual2.ToString().Equals(@"\\?\" + path, StringComparison.OrdinalIgnoreCase) ||
-                    ((((long)info2.SizeHigh << 32) | info2.SizeLow) != item.Bytes) ||
-                    Time(info2.Written) != item.WrittenUtc.ToFileTimeUtc() ||
-                    Time(info2.Created) != item.CreatedUtc.ToFileTimeUtc())
-                    throw new IOException("This file has changed since the scan. Refresh Storage and review it again.");
+                    (info2.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory | FileAttributes.Offline)) != 0)
+                    throw new IOException("Protected folders, cloud placeholders, and links cannot be removed here.");
                 if (!SetFileInformationByHandle(reopened, FileDispositionInfoClass, ref delete, sizeof(int)))
                     throw new Win32Exception(Marshal.GetLastWin32Error());
             }
