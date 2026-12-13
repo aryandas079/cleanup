@@ -1,10 +1,11 @@
+using System;
 using Microsoft.UI.Xaml;
 
 namespace CleanApp;
 
 public partial class App : Application
 {
-    private Window? _window;
+    private MainWindow? _window;
 
     public App() => InitializeComponent();
 
@@ -12,5 +13,15 @@ public partial class App : Application
     {
         _window = new MainWindow();
         _window.Activate();
+
+        var argv = Environment.GetCommandLineArgs();
+        for (int i = 1; i < argv.Length - 1; i++)
+        {
+            if (argv[i].Equals("--cleanup", StringComparison.OrdinalIgnoreCase))
+            {
+                _window.OpenCleanupTarget(argv[i + 1]);
+                break;
+            }
+        }
     }
 }

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.UI.ViewManagement;
@@ -19,7 +18,6 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         InitializeStorage();
         _minimumWindowSize = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "cleanup.ico"));
         Navigation.SelectedItem = Navigation.MenuItems[0];
         ApplyAccent();
         _uiSettings.ColorValuesChanged += OnColorsChanged;

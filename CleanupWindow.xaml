@@ -10,9 +10,16 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <StackPanel Spacing="5">
+        <StackPanel Spacing="6">
             <TextBlock Text="Cleanup review" Style="{ThemeResource TitleTextBlockStyle}"/>
             <TextBlock x:Name="Location" IsTextSelectionEnabled="True" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+            <InfoBar x:Name="AdminNotice" Severity="Informational" IsOpen="False" IsClosable="True"
+                     Title="Standard permissions"
+                     Message="Protected system and Program Files folders (such as EdgeCore or Windows Temp) may require administrator rights to scan and delete.">
+                <InfoBar.ActionButton>
+                    <Button Content="Restart as administrator" Click="Elevate_Click"/>
+                </InfoBar.ActionButton>
+            </InfoBar>
         </StackPanel>
         <Grid Grid.Row="1" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
@@ -29,10 +36,10 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="Summary" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <Button x:Name="DeleteAll" Grid.Column="1" Click="DeleteAll_Click" IsEnabled="False">
+                <Button x:Name="DeleteAll" Grid.Column="1" Click="DeleteAll_Click" IsEnabled="False" Style="{ThemeResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE74D;" FontSize="14"/>
-                        <TextBlock x:Name="DeleteLabel" Text="Delete all"/>
+                        <TextBlock x:Name="DeleteLabel" Text="Permanently delete"/>
                     </StackPanel>
                 </Button>
             </Grid>

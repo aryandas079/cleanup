@@ -25,6 +25,7 @@ public sealed partial class MainWindow
     {
         public readonly Dictionary<string, (long Bytes, int Skipped)> Totals = new();
         public readonly CleanupIndex Cleanup = new();
+        public bool RootScanned;
     }
     private readonly Dictionary<string, DriveScan> _driveSizes = new();
     private CleanupWindow? _review;
@@ -34,9 +35,32 @@ public sealed partial class MainWindow
     private void ReviewDirectory_Click(object sender, RoutedEventArgs args)
         => ReviewDirectory();
 
+    private void ReviewDrive_Click(object sender, RoutedEventArgs args)
+        => ReviewDrive();
+
+    private void ReviewDrive()
+    {
+        if (_activeDisk is not { } disk) return;
+        if (!_driveSizes.TryGetValue(disk.Root, out var scan))
+            _driveSizes[disk.Root] = scan = new();
+        if (!scan.RootScanned && (_storageScan == null || disk.Path != disk.Root))
+        {
+            disk.Path = disk.Root;
+            ShowStorage();
+        }
+        OpenCleanupWindow(disk.Root, scan.Cleanup);
+    }
+
     private void ReviewDirectory()
     {
         if (_activeDisk is not { } disk) return;
+        if (!_driveSizes.TryGetValue(disk.Root, out var scan))
+            _driveSizes[disk.Root] = scan = new();
+        OpenCleanupWindow(disk.Path, scan.Cleanup);
+    }
+
+    private void OpenCleanupWindow(string targetPath, CleanupIndex index)
+    {
         if (_review == null)
         {
             _review = new CleanupWindow();
@@ -44,13 +68,39 @@ public sealed partial class MainWindow
             _review.Closed += (_, _) => _review = null;
         }
         _review.Activate();
-        _review.Display(disk.Path, _driveSizes[disk.Root].Cleanup, _reviewStatus);
+        _review.Display(targetPath, index, _reviewStatus);
+    }
+
+    internal void OpenCleanupTarget(string targetPath)
+    {
+        if (string.IsNullOrWhiteSpace(targetPath)) return;
+        if (targetPath.Length == 2 && targetPath[1] == ':') targetPath += "\\";
+        var root = Path.GetPathRoot(targetPath);
+        if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return;
+
+        _activeDisk = new DiskLocation(root)
+        {
+            Path = Directory.Exists(targetPath) ? Path.GetFullPath(targetPath) : root
+        };
+        DiskLabel.Text = $"Disk   ·   {root}";
+        AutomationProperties.SetName(DiskPicker, $"Change disk, current drive {root}");
+
+        foreach (var entry in Navigation.MenuItems)
+        {
+            if (entry is NavigationViewItem item && item.Tag is string tag && tag == "Storage")
+            {
+                Navigation.SelectedItem = item;
+                break;
+            }
+        }
+        ReviewDirectory();
     }
     private DiskLocation? _activeDisk;
     private CancellationTokenSource? _storageScan;
 
     private async void OnFilesDeleted(CleanupIndex index, List<CleanupItem> files)
     {
+        if (files.Count == 0) return;
         string root = Path.GetPathRoot(files[0].Path)!;
         if (!_driveSizes.TryGetValue(root, out var scan) || scan.Cleanup != index) return;
         await Task.Run(() =>
@@ -137,11 +187,13 @@ public sealed partial class MainWindow
         var path = disk.Path;
 
         _reviewStatus = "Scanning…";
-        _review?.Display(path, scan.Cleanup, _reviewStatus);
+        if (_review != null && (_review.CurrentPath.Equals(path, StringComparison.OrdinalIgnoreCase) || path == disk.Root))
+            _review.UpdateStatus(scan.Cleanup, _reviewStatus);
         UsageCard.Visibility = Visibility.Visible;
         StoragePath.Text = path;
         ToolTipService.SetToolTip(StoragePath, path);
         StorageHome.IsEnabled = StorageUp.IsEnabled = path != disk.Root;
+        ReviewFolderButton.Visibility = path != disk.Root ? Visibility.Visible : Visibility.Collapsed;
         ClearUsage();
         StorageStatus.Text = "Measuring folder sizes…";
         StorageProgress.Visibility = Visibility.Visible;
@@ -171,6 +223,7 @@ public sealed partial class MainWindow
                     return StorageReader.Read(path, totals, token, progress, path == disk.Root ? preview : null, scan.Cleanup);
             }, token);
             token.ThrowIfCancellationRequested();
+            if (path == disk.Root) scan.RootScanned = true;
             DrawUsage(disk, result);
 
             _reviewStatus = result.Skipped == 0 ? "" : $"{result.Skipped:N0} links or unreadable entries skipped";
@@ -202,7 +255,8 @@ public sealed partial class MainWindow
                     StorageProgress.IsIndeterminate = false;
                     StorageProgress.Visibility = Visibility.Collapsed;
                     StorageRefresh.Content = "Refresh";
-                    _review?.Display(path, scan.Cleanup, _reviewStatus);
+                    if (_review != null && (_review.CurrentPath.Equals(path, StringComparison.OrdinalIgnoreCase) || path == disk.Root))
+                        _review.UpdateStatus(scan.Cleanup, _reviewStatus);
                 }
             }
         }
@@ -220,8 +274,17 @@ public sealed partial class MainWindow
     {
         ClearUsage();
         var items = result.Items;
-        if (!preview) StorageStatus.Text = $"{Size(result.Bytes)} in {items.Count:N0} items" +
-            (result.Skipped > 0 ? $"   ·   {result.Skipped:N0} links or unreadable entries skipped" : "");
+        if (!preview)
+        {
+            StorageStatus.Text = $"{Size(result.Bytes)} in {items.Count:N0} items" +
+                (result.Skipped > 0 ? $"   ·   {result.Skipped:N0} links or unreadable entries skipped" : "");
+            if (_driveSizes.TryGetValue(disk.Root, out var currentScan))
+            {
+                var (cleanupCount, cleanupBytes) = currentScan.Cleanup.Summary(disk.Path);
+                if (cleanupCount > 0)
+                    StorageStatus.Text += $"   ·   {cleanupCount:N0} useless {(cleanupCount == 1 ? "file" : "files")} ({Size(cleanupBytes)}) found";
+            }
+        }
         if (items.Count == 0) return;
         uint[] colors = [0x3984E5, 0x13AE96, 0xA275E3, 0xEBA134, 0xE56683, 0x41B8DB, 0x91B849, 0xE57943, 0x8893A4];
         var brushes = colors.Select(c => new SolidColorBrush(Color.FromArgb(255,
@@ -262,6 +325,39 @@ public sealed partial class MainWindow
             try { await Task.Run(() => PermanentDeletion.Delete(directory, file)); }
             catch (System.ComponentModel.Win32Exception error) { throw new IOException(error.Message, error); }
             OnFilesDeleted(scan.Cleanup, [file]);
+        }
+
+        async Task DeleteFolder(StorageEntry entry)
+        {
+            if (!await FileActions.ConfirmDeleteFolder(StoragePage.XamlRoot, entry.Path, entry.Bytes) ||
+                _lifetime.IsCancellationRequested) return;
+            if (_activeDisk != disk || disk.Path != directory || _driveSizes.GetValueOrDefault(disk.Root) != scan)
+                throw new IOException("The storage location changed. No folder was deleted.");
+            (int deletedFiles, long deletedBytes, int failed) outcome;
+            try { outcome = await Task.Run(() => PermanentDeletion.DeleteFolder(directory, entry.Path)); }
+            catch (System.ComponentModel.Win32Exception error) { throw new IOException(error.Message, error); }
+
+            await Task.Run(() =>
+            {
+                lock (scan.Totals)
+                {
+                    var folderPrefix = Path.EndsInDirectorySeparator(entry.Path) ? entry.Path : entry.Path + Path.DirectorySeparatorChar;
+                    foreach (var key in scan.Totals.Keys.Where(k =>
+                        k.Equals(entry.Path, StringComparison.OrdinalIgnoreCase) ||
+                        k.StartsWith(folderPrefix, StringComparison.OrdinalIgnoreCase)).ToList())
+                        scan.Totals.Remove(key);
+                    for (string? parent = Path.GetDirectoryName(entry.Path); parent != null; parent = Path.GetDirectoryName(parent))
+                        if (scan.Totals.TryGetValue(parent, out var total))
+                            scan.Totals[parent] = (Math.Max(0, total.Bytes - outcome.deletedBytes), total.Skipped);
+                    scan.Cleanup.Remove(scan.Cleanup.Snapshot(entry.Path));
+                }
+            });
+            if (_lifetime.IsCancellationRequested) return;
+            _results = null;
+            if (_activeDisk?.Root == disk.Root && _storageScan == null && StoragePage.Visibility == Visibility.Visible)
+                ShowStorage();
+            if (outcome.failed > 0)
+                throw new IOException($"Deleted {outcome.deletedFiles:N0} files, but {outcome.failed:N0} items could not be deleted (in use, protected, or access denied).");
         }
 
         // Paint the entire strip once. Adjacent colors share a stop at each boundary.
@@ -305,7 +401,7 @@ public sealed partial class MainWindow
             button.Click += async (_, _) => await Open(entry);
             button.ContextFlyout = FileActions.Menu(StoragePage.XamlRoot, entry.Path, entry.Folder,
                 () => Describe(entry),
-                delete: entry.Folder ? null : () => DeleteFile(entry),
+                delete: entry.Folder ? () => DeleteFolder(entry) : () => DeleteFile(entry),
                 open: entry.Folder ? () => Open(entry) : null,
                 review: entry.Folder ? () =>
                 {

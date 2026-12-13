@@ -36,6 +36,8 @@
                 <Style x:Key="SummaryButton" TargetType="Button">
                     <Setter Property="Background" Value="Transparent" />
                     <Setter Property="BorderBrush" Value="Transparent" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="CornerRadius" Value="8" />
                     <Setter Property="HorizontalAlignment" Value="Stretch" />
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                     <Setter Property="Padding" Value="8,4" />
@@ -45,20 +47,26 @@
                 <StackPanel Margin="32,28,32,32" Spacing="18">
                     <TextBlock x:Name="PageTitle" Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
                     <StackPanel x:Name="StoragePage" Visibility="Collapsed" Spacing="16">
-                        <Border Style="{StaticResource PanelStyle}">
-                            <Button x:Name="DiskPicker" Style="{StaticResource SummaryButton}" AutomationProperties.Name="Select disk">
-                                <Grid ColumnSpacing="14">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon Glyph="&#xEDA2;" FontSize="23" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                    <TextBlock x:Name="DiskLabel" Grid.Column="1" Text="Select disk" FontSize="17" VerticalAlignment="Center" />
-                                    <FontIcon Grid.Column="2" Glyph="&#xE70D;" FontSize="14" />
-                                </Grid>
-                            </Button>
-                        </Border>
+                        <Button x:Name="DiskPicker"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="20,16"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                AutomationProperties.Name="Select disk">
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xEDA2;" FontSize="23" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <TextBlock x:Name="DiskLabel" Grid.Column="1" Text="Select disk" FontSize="17" VerticalAlignment="Center" />
+                                <FontIcon Grid.Column="2" Glyph="&#xE70D;" FontSize="14" />
+                            </Grid>
+                        </Button>
                         <Border x:Name="UsageCard" Style="{StaticResource PanelStyle}" Visibility="Collapsed">
                             <StackPanel Spacing="12">
                                 <Grid ColumnSpacing="12">
@@ -67,14 +75,16 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Button x:Name="StorageHome" Content="Home" ToolTipService.ToolTip="Go to the root of this disk" />
                                         <Button x:Name="StorageUp" Content="Up" ToolTipService.ToolTip="Go up one folder" />
                                     </StackPanel>
                                     <TextBlock x:Name="StoragePath" Grid.Column="1" Style="{StaticResource SectionTitle}" TextTrimming="CharacterEllipsis" />
-                                    <Button Grid.Column="2" Content="Clean up in this directory" Click="ReviewDirectory_Click" />
-                                    <Button Grid.Column="3" x:Name="StorageRefresh" Content="Refresh" />
+                                    <Button x:Name="ReviewFolderButton" Grid.Column="2" Content="Clean up this folder" Click="ReviewDirectory_Click" Visibility="Collapsed" />
+                                    <Button x:Name="ReviewDriveButton" Grid.Column="3" Content="Clean up entire drive" Click="ReviewDrive_Click" Style="{ThemeResource AccentButtonStyle}" />
+                                    <Button Grid.Column="4" x:Name="StorageRefresh" Content="Refresh" />
                                 </Grid>
                                 <TextBlock x:Name="StorageStatus" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ProgressBar x:Name="StorageProgress" Visibility="Collapsed" />

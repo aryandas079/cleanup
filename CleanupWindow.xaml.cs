@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,8 +27,8 @@ public sealed partial class CleanupWindow : Window
     public CleanupWindow()
     {
         InitializeComponent();
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "cleanup.ico"));
         _minimum = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
+        AdminNotice.IsOpen = !PermanentDeletion.IsAdministrator();
         Category.Items.Add("All categories");
         Category.SelectedIndex = 0;
         Category.SelectionChanged += (_, _) => Filter();
@@ -40,6 +41,42 @@ public sealed partial class CleanupWindow : Window
             _poll.Stop();
             _minimum.Remove();
         };
+    }
+
+    private void Elevate_Click(object sender, RoutedEventArgs e)
+    {
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exe)) return;
+        try
+        {
+            var psi = new ProcessStartInfo(exe)
+            {
+                UseShellExecute = true,
+                Verb = "runas"
+            };
+            if (!string.IsNullOrEmpty(_path))
+            {
+                psi.ArgumentList.Add("--cleanup");
+                psi.ArgumentList.Add(_path);
+            }
+            if (Process.Start(psi) != null)
+                Application.Current.Exit();
+        }
+        catch (Win32Exception)
+        {
+            // User declined the elevation prompt.
+        }
+    }
+
+    internal string CurrentPath => _path;
+
+    internal void UpdateStatus(CleanupIndex index, string status)
+    {
+        if (_index != index) return;
+        _status = status;
+        Busy.IsIndeterminate = status == "Scanning…";
+        Busy.Visibility = Busy.IsIndeterminate ? Visibility.Visible : Visibility.Collapsed;
+        UpdateList();
     }
 
     internal void Display(string path, CleanupIndex index, string status)
@@ -104,7 +141,7 @@ public sealed partial class CleanupWindow : Window
         if (_batch == null)
         {
             DeleteAll.IsEnabled = !_loading && !Busy.IsIndeterminate && visible.Count > 0;
-            DeleteLabel.Text = query.Length > 0 || Category.SelectedIndex > 0 ? "Delete all matches" : "Delete all";
+            DeleteLabel.Text = query.Length > 0 || Category.SelectedIndex > 0 ? "Permanently delete matches" : "Permanently delete";
         }
         Summary.Text = $"{visible.Count:N0} {(visible.Count == 1 ? "item" : "items")}   ·   {SystemData.Size(visible.Sum(i => i.Bytes))} to review" +
             (_status.Length == 0 ? "" : "   ·   " + _status);
@@ -182,8 +219,15 @@ public sealed partial class CleanupWindow : Window
             if (_closed || _path != directory || _index != index) return;
             int skipped = result.Done - result.Deleted.Count;
             Notice.Text = $"Deleted {result.Deleted.Count:N0}   ·   {SystemData.Size(result.Deleted.Sum(i => i.Bytes))}" +
-                (skipped > 0 ? $"   ·   {skipped:N0} skipped (changed, locked or unavailable)" : "") +
+                (skipped > 0 ? $"   ·   {skipped:N0} skipped (in use, access denied, or changed)" : "") +
                 (result.Done < files.Length ? $"   ·   {files.Length - result.Done:N0} unprocessed" : "");
+            if (result.AccessDenied > 0 && !PermanentDeletion.IsAdministrator())
+            {
+                AdminNotice.Severity = InfoBarSeverity.Warning;
+                AdminNotice.Title = "Administrator rights required";
+                AdminNotice.Message = $"{result.AccessDenied:N0} protected {(result.AccessDenied == 1 ? "file was" : "files were")} denied access. Restart as administrator to delete them.";
+                AdminNotice.IsOpen = true;
+            }
         }
         finally
         {
@@ -206,10 +250,18 @@ public sealed partial class CleanupWindow : Window
     private void Candidate_ContextRequested(UIElement sender, Microsoft.UI.Xaml.Input.ContextRequestedEventArgs args)
     {
         if (_dialogOpen || sender is not FrameworkElement { DataContext: CleanupItem item } row) return;
-        var menu = FileActions.Menu(Surface.XamlRoot, item.Path, false, () => Describe(item), () => DeleteFile(item));
+        var menu = FileActions.Menu(Surface.XamlRoot, item.Path, false, () => Describe(item), () => DeleteFile(item), exclude: () => ExcludeItem(item));
         if (args.TryGetPosition(row, out var point)) menu.ShowAt(row, point);
         else menu.ShowAt(row);
         args.Handled = true;
+    }
+
+    private void ExcludeItem(CleanupItem item)
+    {
+        if (_batch != null || _index == null) return;
+        _index.Exclude(item);
+        Notice.Text = $"Excluded {item.Name} from cleanup list.";
+        UpdateList();
     }
 
     private async Task Describe(CleanupItem item)

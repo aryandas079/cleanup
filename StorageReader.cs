@@ -143,6 +143,8 @@ internal static class StorageReader
                 }
             }
             catch (Exception e) when ((current != root || large != null) && Unavailable(e)) { current.Skipped++; }
+            if (cleanup != null && current.Children is { Count: >= 2 } children)
+                CleanupIndex.MarkSupersededChildren(current.Path, children, f => f.Path, (f, g) => f.Group ??= g);
             cleanup?.Store(current.Path, candidates);
             var checkedFiles = Interlocked.Add(ref files, count);
             if (preview != null && current.Branch is { } branch)
