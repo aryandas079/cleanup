@@ -44,7 +44,7 @@ internal static class ExplorerDialogs
     }
 
     internal static async Task<(ConflictResolution Resolution, bool ApplyToAll)?> ResolveConflictAsync(
-        XamlRoot root, string fileName, string targetFolder)
+        XamlRoot root, string fileName, string targetFolder, bool allowReplace)
     {
         var applyAll = new CheckBox { Content = "Apply to all remaining conflicts", IsChecked = false };
         var stack = new StackPanel { Spacing = 10 };
@@ -60,7 +60,7 @@ internal static class ExplorerDialogs
             XamlRoot = root,
             Title = "File or folder conflict",
             Content = stack,
-            PrimaryButtonText = "Replace",
+            PrimaryButtonText = allowReplace ? "Replace file" : "",
             SecondaryButtonText = "Keep both",
             CloseButtonText = "Skip",
             DefaultButton = ContentDialogButton.Secondary
@@ -234,7 +234,11 @@ internal static class ExplorerDialogs
             if (checks.ContainsKey(tag)) return;
             var cb = new CheckBox
             {
-                Content = tag,
+                Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9, Children =
+                {
+                    new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 9, Height = 9, Fill = new ExplorerTag(tag).MarkerBrush },
+                    new TextBlock { Text = tag }
+                } },
                 IsThreeState = initialState == null,
                 IsChecked = initialState
             };
@@ -404,7 +408,7 @@ internal static class ExplorerDialogs
         var box = new TextBox
         {
             PlaceholderText = "Type a command, folder, bookmark, workspace, or saved search…",
-            MinWidth = 480
+            MinWidth = 430
         };
         var list = new ListView
         {
@@ -423,7 +427,7 @@ internal static class ExplorerDialogs
                     i.Subtitle.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
 
             list.Items.Clear();
-            foreach (var item in visible.Take(40))
+            foreach (var item in visible.Take(120))
             {
                 var row = new Grid { ColumnSpacing = 10, Padding = new Thickness(4, 3, 4, 3), Tag = item };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
@@ -446,7 +450,7 @@ internal static class ExplorerDialogs
         var dialog = new ContentDialog
         {
             XamlRoot = root,
-            Title = "Command Palette",
+            Title = "File tools",
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.None
         };
@@ -467,18 +471,28 @@ internal static class ExplorerDialogs
             else if (e.Key == VirtualKey.Down && list.Items.Count > 0)
             {
                 list.SelectedIndex = Math.Min(list.Items.Count - 1, list.SelectedIndex + 1);
+                list.ScrollIntoView(list.SelectedItem);
                 e.Handled = true;
             }
             else if (e.Key == VirtualKey.Up && list.Items.Count > 0)
             {
                 list.SelectedIndex = Math.Max(0, list.SelectedIndex - 1);
+                list.ScrollIntoView(list.SelectedItem);
                 e.Handled = true;
             }
         };
-        list.DoubleTapped += (_, _) => RunSelected();
+        list.IsItemClickEnabled = true;
+        list.ItemClick += (_, e) =>
+        {
+            if (e.ClickedItem is Grid { Tag: CommandPaletteItem command })
+            {
+                chosen = command;
+                dialog.Hide();
+            }
+        };
         box.Loaded += (_, _) => box.Focus(FocusState.Programmatic);
 
-        var body = new StackPanel { Spacing = 10, MinWidth = 500 };
+        var body = new StackPanel { Spacing = 10, MinWidth = 430 };
         body.Children.Add(box);
         body.Children.Add(list);
         dialog.Content = body;

@@ -7,6 +7,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.System;
+using Microsoft.UI.Xaml.Input;
 
 namespace CleanApp;
 
@@ -33,6 +35,28 @@ public sealed partial class CleanupWindow : Window
         Category.SelectedIndex = 0;
         Category.SelectionChanged += (_, _) => Filter();
         Search.TextChanged += (_, _) => Filter();
+        Surface.PreviewKeyDown += (_, e) =>
+        {
+            if (_dialogOpen || Category.IsDropDownOpen) return;
+            if (e.Key == VirtualKey.F && KeyboardFocus.Down(VirtualKey.Control))
+            {
+                KeyboardFocus.Move(Search);
+                Search.SelectAll();
+            }
+            else if (e.Key == VirtualKey.Escape)
+            {
+                if (Search.FocusState != FocusState.Unfocused) Search.Text = "";
+                KeyboardFocus.Move(Search);
+            }
+            else if (e.Key == VirtualKey.Down && Search.FocusState != FocusState.Unfocused && Candidates.Items.Count > 0)
+            {
+                Candidates.ScrollIntoView(Candidates.Items[0]);
+                Candidates.UpdateLayout();
+                KeyboardFocus.Move(Candidates.ContainerFromIndex(0) as Control);
+            }
+            else return;
+            e.Handled = true;
+        };
         _poll.Tick += (_, _) => UpdateList();
         Closed += (_, _) =>
         {
@@ -137,7 +161,22 @@ public sealed partial class CleanupWindow : Window
         var visible = _items.Where(i => (Category.SelectedIndex <= 0 || i.Category == selection) &&
             i.Path.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
         _visible = visible;
-        Candidates.ItemsSource = visible;
+        if (Candidates.ItemsSource is not List<CleanupItem> old || !old.SequenceEqual(visible))
+        {
+            var focus = Surface.IsLoaded ? FocusManager.GetFocusedElement(Surface.XamlRoot) as FrameworkElement : null;
+            var prior = KeyboardFocus.Inside(focus, Candidates) ? focus?.DataContext as CleanupItem : null;
+            Candidates.ItemsSource = visible;
+            if (prior != null)
+            {
+                int index = visible.FindIndex(i => i.Path == prior.Path);
+                if (index >= 0)
+                {
+                    Candidates.ScrollIntoView(visible[index]);
+                    Candidates.UpdateLayout();
+                }
+                if (index < 0 || !KeyboardFocus.Move(Candidates.ContainerFromIndex(index) as Control)) KeyboardFocus.Move(Search);
+            }
+        }
         if (_batch == null)
         {
             DeleteAll.IsEnabled = !_loading && !Busy.IsIndeterminate && visible.Count > 0;

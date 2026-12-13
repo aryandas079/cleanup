@@ -76,6 +76,7 @@ internal static class FileExplorerService
                     TypeLabel = isDir ? "File folder" : DescribeExtension(ext),
                     SmartCategory = ClassifySmartCategory(isDir, ext),
                     Glyph = GlyphFor(isDir, ext),
+                    IconColorHex = IconColorFor(isDir, ext),
                     IsHidden = hidden,
                     CustomColorHex = meta?.ColorHex,
                     Tags = meta?.Tags.ToList() ?? new List<string>()
@@ -119,7 +120,7 @@ internal static class FileExplorerService
             (_, true) => ordered.ThenByDescending(e => e.Name, StringComparer.OrdinalIgnoreCase),
             _ => ordered.ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
         };
-        return ordered.ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return field == ExplorerSortField.Name ? ordered.ToList() : ordered.ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     internal static List<ExplorerGroup> GroupEntries(List<ExplorerEntry> sorted, ExplorerGroupMode mode)
@@ -187,19 +188,51 @@ internal static class FileExplorerService
         };
     }
 
-    private static string GlyphFor(bool isFolder, string ext)
+    internal static string GlyphFor(bool isFolder, string ext)
     {
         if (isFolder) return "\uE8B7";
         return ext.ToLowerInvariant() switch
         {
-            ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp" or ".svg" or ".ico" => "\uE91B",
-            ".mp4" or ".mkv" or ".avi" or ".mov" or ".webm" or ".wmv" => "\uE8B2",
-            ".mp3" or ".wav" or ".flac" or ".aac" or ".ogg" => "\uE8D6",
-            ".zip" or ".rar" or ".7z" or ".tar" or ".gz" => "\uF012",
-            ".exe" or ".msi" => "\uE756",
-            ".cs" or ".py" or ".js" or ".ts" or ".json" or ".xml" or ".xaml" or ".html" or ".css" => "\uE943",
-            ".pdf" or ".doc" or ".docx" or ".txt" or ".md" => "\uE8A5",
+            ".pdf" => "\uEA90",
+            ".ppt" or ".pptx" or ".ppsx" or ".odp" or ".key" => "\uE8F1",
+            ".xls" or ".xlsx" or ".xlsm" or ".csv" or ".tsv" or ".ods" => "\uE9F9",
+            ".doc" or ".docx" or ".rtf" or ".odt" or ".txt" or ".md" or ".log" => "\uE8A5",
+            ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp" or ".svg" or ".ico" or ".heic" or ".tiff" or ".tif" or ".psd" or ".raw" => "\uE91B",
+            ".mp4" or ".mkv" or ".avi" or ".mov" or ".webm" or ".wmv" or ".m4v" or ".flv" => "\uE8B2",
+            ".mp3" or ".wav" or ".flac" or ".aac" or ".ogg" or ".m4a" or ".wma" => "\uE8D6",
+            ".zip" or ".rar" or ".7z" or ".tar" or ".gz" or ".xz" or ".bz2" or ".tgz" => "\uF012",
+            ".iso" or ".img" or ".vhd" or ".vhdx" => "\uE958",
+            ".exe" or ".msi" or ".msix" or ".msixbundle" or ".appx" or ".bat" or ".cmd" or ".ps1" => "\uE756",
+            ".html" or ".htm" or ".css" or ".scss" => "\uE774",
+            ".json" or ".yaml" or ".yml" or ".toml" or ".ini" or ".cfg" or ".conf" or ".env" => "\uE713",
+            ".cs" or ".py" or ".js" or ".ts" or ".tsx" or ".jsx" or ".xml" or ".xaml" or ".cpp" or ".c" or ".h" or ".java" or ".go" or ".rs" or ".sql" => "\uE943",
+            ".lnk" or ".url" => "\uE71B",
+            ".dll" or ".sys" or ".drv" => "\uE950",
             _ => "\uE7C3"
+        };
+    }
+
+    internal static string? IconColorFor(bool isFolder, string ext)
+    {
+        if (isFolder) return null;
+        return ext.ToLowerInvariant() switch
+        {
+            ".pdf" => "#D9383A",
+            ".doc" or ".docx" or ".rtf" or ".odt" => "#2B579A",
+            ".ppt" or ".pptx" or ".ppsx" or ".odp" or ".key" => "#D24726",
+            ".xls" or ".xlsx" or ".xlsm" or ".csv" or ".tsv" or ".ods" => "#217346",
+            ".txt" or ".md" or ".log" => "#64748B",
+            ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp" or ".svg" or ".ico" or ".heic" or ".tiff" or ".tif" or ".psd" or ".raw" => "#0EA5E9",
+            ".mp4" or ".mkv" or ".avi" or ".mov" or ".webm" or ".wmv" or ".m4v" or ".flv" => "#8B5CF6",
+            ".mp3" or ".wav" or ".flac" or ".aac" or ".ogg" or ".m4a" or ".wma" => "#EC4899",
+            ".zip" or ".rar" or ".7z" or ".tar" or ".gz" or ".xz" or ".bz2" or ".tgz" => "#D97706",
+            ".iso" or ".img" or ".vhd" or ".vhdx" => "#6366F1",
+            ".exe" or ".msi" or ".msix" or ".msixbundle" or ".appx" or ".bat" or ".cmd" or ".ps1" => "#0F766E",
+            ".html" or ".htm" or ".css" or ".scss" => "#0284C7",
+            ".json" or ".yaml" or ".yml" or ".toml" or ".ini" or ".cfg" or ".conf" or ".env" => "#78716C",
+            ".cs" or ".py" or ".js" or ".ts" or ".tsx" or ".jsx" or ".xml" or ".xaml" or ".cpp" or ".c" or ".h" or ".java" or ".go" or ".rs" or ".sql" => "#4F46E5",
+            ".lnk" or ".url" or ".dll" or ".sys" or ".drv" => "#64748B",
+            _ => null
         };
     }
 }
@@ -307,13 +340,11 @@ internal sealed class CopyPairsOp : IUndoableExplorerOp
     {
         for (int i = _pairs.Count - 1; i >= 0; i--)
         {
-            var dst = _pairs[i].DestPath;
-            try
-            {
-                if (Directory.Exists(dst)) Directory.Delete(dst, true);
-                else if (File.Exists(dst)) File.Delete(dst);
-            }
-            catch { }
+            var (src, dst) = _pairs[i];
+            if (!File.Exists(dst) || !File.Exists(src) || ExplorerLibrary.Digest(src) != ExplorerLibrary.Digest(dst))
+                throw new IOException("Undo stopped because a copy changed.");
+            if (!FileTransferHelper.SendToRecycleBin(new[] { dst }))
+                throw new IOException("Windows could not recycle the copy.");
         }
     }
 
@@ -425,6 +456,24 @@ public sealed class ExplorerJob
     public bool IsPaused => Status == ExplorerJobStatus.Paused;
     public CancellationToken Token => _cts.Token;
 
+    private long _sampleStart = Environment.TickCount64, _bytes;
+    private readonly Queue<double> _rates = new();
+    public string Speed { get; private set; } = "";
+    internal void Sample(long bytes)
+    {
+        _bytes += bytes;
+        long now = Environment.TickCount64;
+        if (now - _sampleStart < 500) return;
+        double rate = _bytes * 1000.0 / (now - _sampleStart) / 1048576;
+        _rates.Enqueue(rate);
+        if (_rates.Count > 22) _rates.Dequeue();
+        double peak = Math.Max(0.01, _rates.Max());
+        Speed = new string(_rates.Select(r => "▁▂▃▄▅▆▇█"[(int)Math.Clamp(7 * r / peak, 0, 7)]).ToArray()) + $"   {rate:N1} MB/s";
+        _bytes = 0;
+        _sampleStart = now;
+        ExplorerOperationQueue.Shared.NotifyProgress();
+    }
+
     internal ExplorerJob(string title, int total)
     {
         Title = title;
@@ -528,7 +577,7 @@ internal sealed class ExplorerOperationQueue
                     try
                     {
                         await work(job);
-                        if (job.Status == ExplorerJobStatus.Running)
+                        if (job.Status is ExplorerJobStatus.Running or ExplorerJobStatus.Paused)
                             job.Status = job.Token.IsCancellationRequested ? ExplorerJobStatus.Canceled : ExplorerJobStatus.Completed;
                     }
                     catch (OperationCanceledException)
@@ -595,42 +644,8 @@ internal static class FileTransferHelper
         return Path.Combine(dir, $"{stem}_{Guid.NewGuid():N}{ext}");
     }
 
-    internal static void CopyRaw(string source, string dest)
-    {
-        if (Directory.Exists(source))
-        {
-            Directory.CreateDirectory(dest);
-            foreach (var sub in Directory.EnumerateDirectories(source))
-                CopyRaw(sub, Path.Combine(dest, Path.GetFileName(sub)));
-            foreach (var file in Directory.EnumerateFiles(source))
-                File.Copy(file, Path.Combine(dest, Path.GetFileName(file)), overwrite: true);
-        }
-        else if (File.Exists(source))
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-            File.Copy(source, dest, overwrite: true);
-        }
-    }
-
-    internal static void MoveRaw(string source, string dest)
-    {
-        if (Directory.Exists(source))
-        {
-            if (string.Equals(Path.GetPathRoot(source), Path.GetPathRoot(dest), StringComparison.OrdinalIgnoreCase))
-            {
-                Directory.Move(source, dest);
-            }
-            else
-            {
-                CopyRaw(source, dest);
-                Directory.Delete(source, true);
-            }
-        }
-        else if (File.Exists(source))
-        {
-            File.Move(source, dest, overwrite: true);
-        }
-    }
+    internal static void CopyRaw(string source, string dest) => ExplorerTransfer.Run(source, dest, false);
+    internal static void MoveRaw(string source, string dest) => ExplorerTransfer.Run(source, dest, true);
 
     internal static string? ResolveDestinationPath(string source, string targetFolder, ConflictResolution? resolution)
     {
@@ -697,7 +712,7 @@ internal static class FileTransferHelper
             {
                 if (rule.UseRegex)
                 {
-                    try { updatedStem = Regex.Replace(updatedStem, rule.Find, rule.Replace ?? ""); }
+                    try { updatedStem = Regex.Replace(updatedStem, rule.Find, rule.Replace ?? "", RegexOptions.None, TimeSpan.FromMilliseconds(150)); }
                     catch { }
                 }
                 else
@@ -730,7 +745,7 @@ internal static class FileTransferHelper
             bool existsOnDisk = !same && !newPath.Equals(entry.Path, StringComparison.OrdinalIgnoreCase) &&
                 (File.Exists(newPath) || Directory.Exists(newPath));
             bool duplicateTarget = !seenTargets.Add(newPath);
-            bool invalid = string.IsNullOrWhiteSpace(updatedStem) || newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0;
+            bool invalid = string.IsNullOrWhiteSpace(updatedStem) || newName.EndsWith('.') || newName.EndsWith(' ') || newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0;
 
             results.Add(new BulkRenamePreview(entry, entry.Name, newName, entry.Path, newPath, existsOnDisk || duplicateTarget || invalid));
         }
@@ -759,7 +774,7 @@ internal static class FileTransferHelper
             if (entry.IsFolder)
             {
                 string rootPrefix = entry.Name + "/";
-                foreach (var file in Directory.EnumerateFiles(entry.Path, "*", SearchOption.AllDirectories))
+                foreach (var file in ExplorerLibrary.Walk(entry.Path).OfType<FileInfo>().Select(f => f.FullName))
                 {
                     string rel = Path.GetRelativePath(entry.Path, file).Replace('\\', '/');
                     archive.CreateEntryFromFile(file, rootPrefix + rel, CompressionLevel.Optimal);

@@ -301,9 +301,13 @@ public sealed partial class MainWindow
 
     private void DrawMemoryConsumers(List<MemoryConsumer> consumers)
     {
+        var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(MemoryPage.XamlRoot) as Button;
+        var previous = focused?.Tag as MemoryConsumer;
+        Button? restore = null;
         MemoryProcessRows.Children.Clear();
         if (consumers.Count == 0)
         {
+            if (previous != null) KeyboardFocus.Move(MemoryConsumersTab);
             MemoryProcessRows.Children.Add(Text("No active processes reported.", true));
             return;
         }
@@ -330,10 +334,11 @@ public sealed partial class MainWindow
 
             var endButton = new Button
             {
-                Content = "End task",
+                Content = "End task", Tag = item,
                 Padding = new Thickness(12, 4, 12, 4),
                 IsEnabled = !item.Protected && !_trimming
             };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(endButton, $"End task for {item.Name}");
             if (item.Protected)
                 ToolTipService.SetToolTip(endButton, "Protected system process");
             else
@@ -353,7 +358,10 @@ public sealed partial class MainWindow
 
             Place(grid, icon, namePanel, sizeText, endButton);
             MemoryProcessRows.Children.Add(grid);
+            if (previous != null && previous.Name == item.Name && previous.Pids.Order().SequenceEqual(item.Pids.Order()))
+                restore = endButton;
         }
+        if (previous != null && !KeyboardFocus.Move(restore)) KeyboardFocus.Move(MemoryConsumersTab);
     }
 
     private void DrawMemoryDetails(Meter ram, Meter page, Meter working)

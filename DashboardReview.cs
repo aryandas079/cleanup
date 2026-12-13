@@ -149,6 +149,7 @@ public sealed partial class MainWindow
     private void ShowPage<T>(StackPanel target, List<T> items, Func<T, Button> render, int start)
     {
         const int count = 15;
+        bool restore = KeyboardFocus.Inside(Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(target.XamlRoot) as DependencyObject, target);
         target.Children.Clear();
         if (items.Count == 0) target.Children.Add(Text("No matching items. Try a different filter.", true));
         if (items.Count > count)
@@ -164,5 +165,6 @@ public sealed partial class MainWindow
             target.Children.Add(pager);
         }
         foreach (var item in items.Skip(start).Take(count)) target.Children.Add(render(item));
+        if (restore) KeyboardFocus.Move(target.Children.OfType<Button>().FirstOrDefault());
     }
 }

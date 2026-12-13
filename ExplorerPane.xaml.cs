@@ -31,9 +31,14 @@ public sealed partial class ExplorerPane : UserControl
     private CancellationTokenSource? _loadCts;
     private bool _isActive;
 
+    internal Func<IEnumerable<ExplorerDialogs.CommandPaletteItem>>? AvailableTools { get; set; }
+    internal Func<string, bool>? IsPinned { get; set; }
+    internal event Action<ExplorerEntry>? PreviewRequested;
+    internal event Action<string>? OpenedFile;
     internal event Action<ExplorerPane>? Activated;
     internal event Action? SessionChanged;
     internal event Action? SelectionUpdated;
+    internal event Action<ExplorerPane>? SearchEnded;
     internal event Action? BookmarksUpdated;
     internal event Action<string>? AnalyzeInStorageRequested;
     internal event Action<ExplorerEntry>? PropertiesRequested;
@@ -55,15 +60,64 @@ public sealed partial class ExplorerPane : UserControl
         _tabs.Add(new ExplorerTab { Location = "" });
         RenderTabs();
         Loaded += (_, _) => _ = LoadCurrentAsync();
+        SizeChanged += (_, e) =>
+        {
+            PaneOptions.Visibility = e.NewSize.Width < 300 ? Visibility.Collapsed : Visibility.Visible;
+            if (!_explicitView) SetTiles(e.NewSize.Width < 530, false);
+        };
+    }
+
+    private readonly string _dragId = Guid.NewGuid().ToString("N");
+    private bool _tiles, _explicitView, _focusAfterLoad;
+    private int _viewRequest;
+    private ListViewBase CurrentList => _tiles ? TileList : ItemsList;
+    internal void SetTiles(bool tiles, bool explicitView = true)
+    {
+        _explicitView = explicitView;
+        if (tiles == _tiles) return;
+        CurrentList.ItemsSource = null;
+        _tiles = tiles;
+        if (DrivesScroll.Visibility != Visibility.Visible)
+        {
+            UpdateViewMode();
+            ApplyView();
+        }
+    }
+
+    private void UpdateViewMode()
+    {
+        ColumnHeader.Visibility = ItemsList.Visibility = _tiles ? Visibility.Collapsed : Visibility.Visible;
+        TileList.Visibility = _tiles ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static readonly SemaphoreSlim ThumbnailSlots = new(4);
+    private async void Thumbnail_Changed(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        var image = (Image)sender;
+        image.Source = null;
+        if (args.NewValue is not ExplorerEntry { SmartCategory: "Images" or "Videos" } item) return;
+        await ThumbnailSlots.WaitAsync();
+        try
+        {
+            if (image.DataContext != item) return;
+            var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(item.Path);
+            using var thumbnail = await file.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.SingleItem, 180);
+            if (thumbnail == null) return;
+            var source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
+            await source.SetSourceAsync(thumbnail);
+            if (image.DataContext == item) image.Source = source;
+        }
+        catch { /* Keep the file icon if Windows has no thumbnail. */ }
+        finally { ThumbnailSlots.Release(); }
     }
 
     internal void SetActive(bool active)
     {
         _isActive = active;
-        PaneSurface.BorderBrush = active
+        PaneSurface.BorderBrush = active && HasOtherPane?.Invoke() == true
             ? (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"]
             : (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"];
-        PaneSurface.BorderThickness = active ? new Thickness(2) : new Thickness(1);
+        PaneSurface.BorderThickness = new Thickness(1);
     }
 
     internal void RestoreTabs(List<string> locations, int activeIndex)
@@ -80,8 +134,59 @@ public sealed partial class ExplorerPane : UserControl
         _ = LoadCurrentAsync();
     }
 
+    internal List<ExplorerEntry> VisibleFiles() => CurrentList.Items.OfType<ExplorerEntry>().Where(e => !e.IsFolder).ToList();
+
+    internal void SelectFile(ExplorerEntry item)
+    {
+        if (!CurrentList.Items.Contains(item)) return;
+        CurrentList.SelectedItem = item;
+        CurrentList.ScrollIntoView(item);
+    }
+
+    internal void FocusFiles()
+    {
+        if (DrivesScroll.Visibility == Visibility.Visible)
+        {
+            DrivesPanel.Children.OfType<Button>().FirstOrDefault()?.Focus(FocusState.Keyboard);
+            return;
+        }
+        var list = CurrentList;
+        if (list.SelectedIndex < 0 && list.Items.Count > 0) list.SelectedIndex = 0;
+        if (list.SelectedItem != null) list.ScrollIntoView(list.SelectedItem);
+        if (list.SelectedIndex >= 0 && list.ContainerFromIndex(list.SelectedIndex) is Control control) control.Focus(FocusState.Keyboard);
+        else list.Focus(FocusState.Keyboard);
+    }
+
+    internal void SwitchTab(int offset)
+    {
+        _focusAfterLoad = true;
+        _activeTabIndex = (_activeTabIndex + offset + _tabs.Count) % _tabs.Count;
+        RenderTabs();
+        SessionChanged?.Invoke();
+        _ = LoadCurrentAsync();
+    }
+
+    internal void Go(VirtualKey key)
+    {
+        var e = new RoutedEventArgs();
+        switch (key)
+        {
+            case VirtualKey.Left: if (_searchMode) ExitSearchMode(); else Back_Click(this, e); break;
+            case VirtualKey.Right: Forward_Click(this, e); break;
+            case VirtualKey.Up: Up_Click(this, e); break;
+            case VirtualKey.L: if (PathBox.Visibility == Visibility.Visible) PathBox.SelectAll(); else EditPath_Click(this, e); break;
+            case VirtualKey.H: HiddenToggle.IsChecked = !_showHidden; Hidden_Click(this, e); break;
+            case VirtualKey.A: CurrentList.SelectAll(); break;
+            case VirtualKey.Escape:
+                if (_searchMode) ExitSearchMode();
+                else CurrentList.SelectedItems.Clear();
+                break;
+            case VirtualKey.Enter: if (CurrentList.SelectedItem is ExplorerEntry item) PropertiesRequested?.Invoke(item); break;
+        }
+    }
+
     internal List<ExplorerEntry> SelectedEntries() =>
-        ItemsList.SelectedItems.OfType<ExplorerEntry>().ToList();
+        CurrentList.SelectedItems.OfType<ExplorerEntry>().ToList();
 
     internal List<ExplorerEntry> AllRawEntries() => _rawEntries.ToList();
 
@@ -99,6 +204,7 @@ public sealed partial class ExplorerPane : UserControl
             if (location.Length == 2 && location[1] == ':') location += "\\";
             if (!Directory.Exists(location)) location = "";
         }
+        _focusAfterLoad = true;
         _tabs.Add(new ExplorerTab { Location = location });
         _activeTabIndex = _tabs.Count - 1;
         RenderTabs();
@@ -115,6 +221,7 @@ public sealed partial class ExplorerPane : UserControl
     private void CloseTabAt(int index)
     {
         if (_tabs.Count <= 1 || index < 0 || index >= _tabs.Count) return;
+        _focusAfterLoad = true;
         _tabs.RemoveAt(index);
         if (_activeTabIndex >= _tabs.Count) _activeTabIndex = _tabs.Count - 1;
         else if (_activeTabIndex > index) _activeTabIndex--;
@@ -136,6 +243,7 @@ public sealed partial class ExplorerPane : UserControl
             target = Path.GetFullPath(target);
         }
 
+        _focusAfterLoad = true;
         var tab = ActiveTab;
         if (recordHistory && !string.Equals(tab.Location, target, StringComparison.OrdinalIgnoreCase))
         {
@@ -143,6 +251,7 @@ public sealed partial class ExplorerPane : UserControl
             tab.Forward.Clear();
         }
         tab.Location = target;
+        if (_searchMode) SearchEnded?.Invoke(this);
         _searchMode = false;
         _searchLabel = "";
         ExitSearchButton.Visibility = Visibility.Collapsed;
@@ -208,6 +317,29 @@ public sealed partial class ExplorerPane : UserControl
                     ? (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"]
                     : new SolidColorBrush(Microsoft.UI.Colors.Transparent)
             };
+            tabBtn.CanDrag = true;
+            tabBtn.AllowDrop = true;
+            tabBtn.DragStarting += (_, e) =>
+            {
+                e.Data.Properties[_dragId] = idx.ToString();
+                e.Data.RequestedOperation = DataPackageOperation.Move;
+            };
+            tabBtn.DragOver += (_, e) =>
+            {
+                if (e.DataView.Properties.ContainsKey(_dragId))
+                    e.AcceptedOperation = DataPackageOperation.Move;
+            };
+            tabBtn.Drop += (_, e) =>
+            {
+                if (!e.DataView.Properties.TryGetValue(_dragId, out var value) || !int.TryParse(value as string, out int from) || from < 0 || from >= _tabs.Count) return;
+                var dragged = _tabs[from];
+                var active = ActiveTab;
+                _tabs.Remove(dragged);
+                _tabs.Insert(idx, dragged);
+                _activeTabIndex = _tabs.IndexOf(active);
+                RenderTabs();
+                SessionChanged?.Invoke();
+            };
             ToolTipService.SetToolTip(tabBtn, string.IsNullOrEmpty(tab.Location) ? "This PC" : tab.Location);
             tabBtn.Click += (_, _) =>
             {
@@ -258,6 +390,15 @@ public sealed partial class ExplorerPane : UserControl
 
     private async Task LoadCurrentAsync()
     {
+        if (_searchMode)
+        {
+            SearchEnded?.Invoke(this);
+            _searchMode = false;
+            ExitSearchButton.Visibility = Visibility.Collapsed;
+        }
+        bool refocus = _focusAfterLoad || CurrentList.FocusState != FocusState.Unfocused || (IsLoaded && _isActive && FocusManager.GetFocusedElement(XamlRoot) is ListViewItem or GridViewItem);
+        _focusAfterLoad = false;
+        _viewRequest++;
         UpdateChrome();
         _loadCts?.Cancel();
         _loadCts?.Dispose();
@@ -270,18 +411,21 @@ public sealed partial class ExplorerPane : UserControl
 
         if (string.IsNullOrEmpty(target))
         {
+            TileList.Visibility = Visibility.Collapsed;
+            _rawEntries = new();
+            CurrentList.ItemsSource = null;
             ItemsList.Visibility = Visibility.Collapsed;
             ColumnHeader.Visibility = Visibility.Collapsed;
             DrivesScroll.Visibility = Visibility.Visible;
             LoadingBar.Visibility = Visibility.Collapsed;
             RenderDrives();
+            if (refocus) FocusFiles();
             SelectionUpdated?.Invoke();
             return;
         }
 
         DrivesScroll.Visibility = Visibility.Collapsed;
-        ColumnHeader.Visibility = Visibility.Visible;
-        ItemsList.Visibility = Visibility.Visible;
+        UpdateViewMode();
         LoadingBar.Visibility = Visibility.Visible;
         LoadingBar.IsIndeterminate = true;
         StatusText.Text = $"Loading {target}…";
@@ -294,7 +438,8 @@ public sealed partial class ExplorerPane : UserControl
 
             _rawEntries = result.Entries;
             _hiddenSkipped = result.HiddenSkipped;
-            ApplyView();
+            await ApplyViewAsync();
+            if (refocus && _isActive && _loadCts == cts && !_searchMode && FocusManager.GetFocusedElement(XamlRoot) is not TextBox) FocusFiles();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (StorageReader.Unavailable(ex))
@@ -302,7 +447,7 @@ public sealed partial class ExplorerPane : UserControl
             if (!token.IsCancellationRequested && _loadCts == cts)
             {
                 _rawEntries = new List<ExplorerEntry>();
-                ItemsList.ItemsSource = null;
+                CurrentList.ItemsSource = null;
                 EmptyText.Text = $"Unable to open folder: {ex.Message}";
                 StatusText.Text = ex.Message;
             }
@@ -400,40 +545,44 @@ public sealed partial class ExplorerPane : UserControl
 
     internal void ShowSearchResults(string label, List<ExplorerEntry> results, bool loading)
     {
+        _loadCts?.Cancel();
+        var prior = _searchMode && _searchLabel == label ? (CurrentList.SelectedItem as ExplorerEntry)?.Path : null;
         _searchMode = true;
         _searchLabel = label;
         _rawEntries = results;
         _hiddenSkipped = 0;
 
         DrivesScroll.Visibility = Visibility.Collapsed;
-        ColumnHeader.Visibility = Visibility.Visible;
-        ItemsList.Visibility = Visibility.Visible;
+        UpdateViewMode();
         LoadingBar.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
         LoadingBar.IsIndeterminate = loading;
         ExitSearchButton.Visibility = Visibility.Visible;
 
+        _viewRequest++;
         var sorted = FileExplorerService.Sort(_rawEntries, SearchBox.Text.Trim(), _tagFilter, _sortField, _sortDescending);
-        if (_groupMode == ExplorerGroupMode.None)
+        if (_tiles || _groupMode == ExplorerGroupMode.None)
         {
             GroupedSource.Source = null;
-            ItemsList.ItemsSource = sorted;
+            CurrentList.ItemsSource = sorted;
         }
         else
         {
             GroupedSource.Source = FileExplorerService.GroupEntries(sorted, _groupMode);
-            ItemsList.ItemsSource = GroupedSource.View;
+            CurrentList.ItemsSource = GroupedSource.View;
         }
 
-        EmptyText.Text = sorted.Count > 0 ? "" : loading ? $"Searching {label}…" : "No matching files found.";
+        if (prior != null && sorted.FirstOrDefault(i => i.Path == prior) is { } match) SelectFile(match);
+        EmptyText.Text = sorted.Count > 0 || loading ? "" : "No matching files found.";
         StatusText.Text = loading
-            ? $"Searching {label}…  {sorted.Count:N0} found so far"
-            : $"Search ({label}): {sorted.Count:N0} {(sorted.Count == 1 ? "result" : "results")}";
+            ? $"Searching…    {sorted.Count:N0} found    ·    {ExplorerNameIndex.Total:N0} names indexed"
+            : $"{sorted.Count:N0}{(sorted.Count >= 1500 ? "+" : "")} results   ·   {label}";
         SelectionUpdated?.Invoke();
     }
 
     internal void ExitSearchMode()
     {
         if (!_searchMode) return;
+        SearchEnded?.Invoke(this);
         _searchMode = false;
         _searchLabel = "";
         ExitSearchButton.Visibility = Visibility.Collapsed;
@@ -442,20 +591,30 @@ public sealed partial class ExplorerPane : UserControl
 
     private void ExitSearch_Click(object sender, RoutedEventArgs e) => ExitSearchMode();
 
-    private void ApplyView()
-    {
-        if (string.IsNullOrEmpty(ActiveTab.Location) && !_searchMode) return;
-        var sorted = FileExplorerService.Sort(_rawEntries, SearchBox.Text.Trim(), _tagFilter, _sortField, _sortDescending);
+    private void ApplyView() => _ = ApplyViewAsync();
 
-        if (_groupMode == ExplorerGroupMode.None)
+    private async Task ApplyViewAsync()
+    {
+        if (_tabs.Count == 0 || string.IsNullOrEmpty(ActiveTab.Location) && !_searchMode) return;
+        int request = ++_viewRequest;
+        var source = _rawEntries;
+        var filter = SearchBox.Text.Trim();
+        var tag = _tagFilter;
+        var field = _sortField;
+        bool descending = _sortDescending;
+        List<ExplorerEntry> Sort() => FileExplorerService.Sort(source, filter, tag, field, descending);
+        var sorted = source.Count > 2500 ? await Task.Run(Sort) : Sort();
+        if (request != _viewRequest || _rawEntries != source) return;
+
+        if (_tiles || _groupMode == ExplorerGroupMode.None)
         {
             GroupedSource.Source = null;
-            ItemsList.ItemsSource = sorted;
+            CurrentList.ItemsSource = sorted;
         }
         else
         {
             GroupedSource.Source = FileExplorerService.GroupEntries(sorted, _groupMode);
-            ItemsList.ItemsSource = GroupedSource.View;
+            CurrentList.ItemsSource = GroupedSource.View;
         }
 
         EmptyText.Text = sorted.Count > 0 ? ""
@@ -655,7 +814,8 @@ public sealed partial class ExplorerPane : UserControl
 
     private void ItemsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        int visible = ItemsList.ItemsSource is List<ExplorerEntry> flat ? flat.Count : _rawEntries.Count;
+        if (CurrentList.SelectedItems.Count > 0 && !_isActive) Activated?.Invoke(this);
+        int visible = CurrentList.ItemsSource is List<ExplorerEntry> flat ? flat.Count : _rawEntries.Count;
         UpdateStatus(visible);
         SelectionUpdated?.Invoke();
     }
@@ -663,13 +823,19 @@ public sealed partial class ExplorerPane : UserControl
     private void ItemsList_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         Activated?.Invoke(this);
-        if (ItemsList.SelectedItem is ExplorerEntry entry)
+        if (CurrentList.SelectedItem is ExplorerEntry entry)
             OpenEntry(entry);
     }
 
     private void ItemsList_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter && ItemsList.SelectedItem is ExplorerEntry entry)
+        if (e.Key == VirtualKey.Space && Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)) return;
+        if (e.Key == VirtualKey.Space && CurrentList.SelectedItem is ExplorerEntry preview)
+        {
+            if (!e.KeyStatus.WasKeyDown) PreviewRequested?.Invoke(preview);
+            e.Handled = true;
+        }
+        else if (e.Key == VirtualKey.Enter && CurrentList.SelectedItem is ExplorerEntry entry)
         {
             OpenEntry(entry);
             e.Handled = true;
@@ -701,18 +867,25 @@ public sealed partial class ExplorerPane : UserControl
 
     private void OpenFilePath(string path)
     {
-        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); OpenedFile?.Invoke(path); }
         catch (Exception ex) { StatusText.Text = $"Could not open: {ex.Message}"; }
+    }
+
+    private bool ValidName(string name)
+    {
+        if (name.Length > 0 && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !name.EndsWith('.') && !name.EndsWith(' ')) return true;
+        StatusText.Text = "Enter a valid name without a path.";
+        return false;
     }
 
     internal async Task RenameEntriesAsync(List<ExplorerEntry> entries)
     {
-        if (entries.Count == 0 || string.IsNullOrEmpty(CurrentLocation)) return;
+        if (entries.Count == 0 || string.IsNullOrEmpty(CurrentLocation) && !_searchMode) return;
         if (entries.Count == 1)
         {
             var entry = entries[0];
             var nextName = await ExplorerDialogs.PromptTextAsync(XamlRoot, "Rename", "New name", entry.Name, "Rename");
-            if (string.IsNullOrEmpty(nextName) || nextName == entry.Name) return;
+            if (string.IsNullOrEmpty(nextName) || nextName == entry.Name || !ValidName(nextName)) return;
             string dir = Path.GetDirectoryName(entry.Path)!;
             string newPath = Path.Combine(dir, nextName);
             try
@@ -834,6 +1007,7 @@ public sealed partial class ExplorerPane : UserControl
         var result = await ExplorerDialogs.ShowTagsDialogAsync(XamlRoot, entries);
         if (result == null) return;
         ExplorerStateStore.Shared.UpdateTags(entries.Select(e => e.Path), result.Value.Add, result.Value.Remove);
+        BookmarksUpdated?.Invoke();
         await LoadCurrentAsync();
     }
 
@@ -849,7 +1023,7 @@ public sealed partial class ExplorerPane : UserControl
         if (entries.Count == 0 || string.IsNullOrEmpty(CurrentLocation)) return;
         string defaultName = entries.Count == 1 ? Path.GetFileNameWithoutExtension(entries[0].Name) + ".zip" : "Archive.zip";
         var zipName = await ExplorerDialogs.PromptTextAsync(XamlRoot, "Compress to ZIP", "Archive name.zip", defaultName, "Create ZIP");
-        if (string.IsNullOrEmpty(zipName)) return;
+        if (string.IsNullOrEmpty(zipName) || !ValidName(zipName)) return;
         if (!zipName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) zipName += ".zip";
         string zipPath = FileTransferHelper.UniquePath(Path.Combine(CurrentLocation, zipName));
 
@@ -881,7 +1055,7 @@ public sealed partial class ExplorerPane : UserControl
     {
         if (string.IsNullOrEmpty(CurrentLocation)) return;
         var name = await ExplorerDialogs.PromptTextAsync(XamlRoot, "New folder", "Folder name", "New folder", "Create");
-        if (string.IsNullOrEmpty(name)) return;
+        if (string.IsNullOrEmpty(name) || !ValidName(name)) return;
         string full = FileTransferHelper.UniquePath(Path.Combine(CurrentLocation, name));
         try
         {
@@ -895,6 +1069,7 @@ public sealed partial class ExplorerPane : UserControl
     internal async Task SmartOrganizeCurrentFolderAsync()
     {
         if (string.IsNullOrEmpty(CurrentLocation)) return;
+        if (_searchMode) { StatusText.Text = "Exit search before organizing a folder."; return; }
         var moves = FileTransferHelper.PlanSmartOrganize(CurrentLocation, _rawEntries);
         if (moves.Count == 0)
         {
@@ -939,7 +1114,7 @@ public sealed partial class ExplorerPane : UserControl
         ExplorerEntry? clicked = null;
         if (args.OriginalSource is DependencyObject dep)
         {
-            while (dep != null && dep != ItemsList)
+            while (dep != null && dep != CurrentList)
             {
                 if (dep is FrameworkElement { DataContext: ExplorerEntry item })
                 {
@@ -950,113 +1125,147 @@ public sealed partial class ExplorerPane : UserControl
             }
         }
 
-        if (clicked != null && !ItemsList.SelectedItems.Contains(clicked))
-            ItemsList.SelectedItem = clicked;
+        if (clicked != null && !CurrentList.SelectedItems.Contains(clicked))
+            CurrentList.SelectedItem = clicked;
 
+        if (clicked == null && args.TryGetPosition(CurrentList, out _)) CurrentList.SelectedItems.Clear();
+        var menu = FileMenu();
+        if (args.TryGetPosition(CurrentList, out var point)) menu.ShowAt(CurrentList, point);
+        else ShowKeyboardMenu(menu);
+        args.Handled = true;
+    }
+
+    internal void ShowKeyboardMenu(MenuFlyout? menu = null)
+    {
+        var anchor = CurrentList.SelectedIndex >= 0 ? CurrentList.ContainerFromIndex(CurrentList.SelectedIndex) as FrameworkElement : null;
+        (menu ?? FileMenu()).ShowAt(anchor ?? CurrentList);
+    }
+
+    private MenuFlyout FileMenu()
+    {
         var selected = SelectedEntries();
         var menu = new MenuFlyout();
-
-        void Add(string text, string glyph, Action run, bool enabled = true)
+        var tools = AvailableTools?.Invoke().ToArray() ?? [];
+        var pinned = tools.Where(t => IsPinned?.Invoke(t.Title) == true).ToArray();
+        void Add(string label, string glyph, Action action, string hint = "", MenuFlyoutSubItem? parent = null)
         {
-            var mi = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph }, IsEnabled = enabled };
-            mi.Click += (_, _) => run();
-            menu.Items.Add(mi);
+            var item = new MenuFlyoutItem { Text = label, KeyboardAcceleratorTextOverride = hint, Icon = new FontIcon { Glyph = glyph } };
+            item.Click += (_, _) => action();
+            (parent?.Items ?? menu.Items).Add(item);
         }
-
+        MenuFlyoutSubItem Group(string label, string glyph, params string[] names)
+        {
+            var group = new MenuFlyoutSubItem { Text = label, Icon = new FontIcon { Glyph = glyph } };
+            foreach (var name in names)
+                if (tools.FirstOrDefault(t => t.Title == name) is { } tool)
+                    Add(name, tool.Glyph, tool.Execute, parent: group);
+            menu.Items.Add(group);
+            return group;
+        }
+        void Break() => menu.Items.Add(new MenuFlyoutSeparator());
+        if (pinned.Length > 0)
+        {
+            foreach (var tool in pinned) Add(tool.Title, tool.Glyph, tool.Execute);
+            Break();
+        }
         if (selected.Count == 0)
         {
-            Add("New folder…", "\uE8F4", () => _ = CreateNewFolderAsync());
-            Add("Paste", "\uE77F", () => PasteRequested?.Invoke(CurrentLocation), CanPaste?.Invoke() == true);
-            Add("Smart organize folder…", "\uE8CB", () => _ = SmartOrganizeCurrentFolderAsync());
-            Add("Refresh", "\uE72C", () => _ = LoadCurrentAsync());
-            Add("Bookmark this folder", "\uE734", () => Bookmark_Click(this, new RoutedEventArgs()));
+            if (CurrentLocation.Length > 0)
+            {
+                Add("New folder", "\uE8F4", () => _ = CreateNewFolderAsync(), "Ctrl+Shift+N");
+                if (CanPaste?.Invoke() == true) Add("Paste", "\uE77F", () => PasteRequested?.Invoke(CurrentLocation), "Ctrl+V");
+                Add("Bookmark folder", "\uE734", () => Bookmark_Click(this, new RoutedEventArgs()), "Ctrl+D");
+                Add("Organize by type…", "\uE8CB", () => _ = SmartOrganizeCurrentFolderAsync());
+                Break();
+            }
+            Group("View", "\uE8A9", "List view", "Grid and gallery view", "Browse folder tree", "Quick access panel");
+            Group("Folder tools", "\uE90F", "Folder insights", "Find duplicates", "Find empty folders", "File automation", "Monitor changes", "Paste from Windows clipboard");
+            Group("Developer", "\uE756", "Windows PowerShell", "WSL", "Git repository", "SSH", "SFTP");
+            Add("Refresh", "\uE72C", () => _ = LoadCurrentAsync(), "F5");
+            return menu;
         }
-        else
+
+        var first = selected[0];
+        bool one = selected.Count == 1;
+        if (one)
         {
-            var first = selected[0];
-            if (selected.Count == 1)
-            {
-                Add("Open", first.IsFolder ? "\uE8B7" : "\uE8E5", () => OpenEntry(first));
-                if (first.IsFolder)
-                    Add("Open in new tab", "\uE710", () => OpenNewTab(first.Path));
-                menu.Items.Add(new MenuFlyoutSeparator());
-            }
-
-            Add("Copy", "\uE8C8", () => ClipboardRequested?.Invoke(selected, false));
-            Add("Cut", "\uE8C6", () => ClipboardRequested?.Invoke(selected, true));
-            if (CanPaste?.Invoke() == true)
-                Add("Paste here", "\uE77F", () => PasteRequested?.Invoke(selected.Count == 1 && first.IsFolder ? first.Path : CurrentLocation));
-
-            if (HasOtherPane?.Invoke() == true)
-            {
-                Add("Copy to other pane", "\uE8C8", () => SendToOtherPaneRequested?.Invoke(selected, false));
-                Add("Move to other pane", "\uE8DE", () => SendToOtherPaneRequested?.Invoke(selected, true));
-            }
-
-            menu.Items.Add(new MenuFlyoutSeparator());
-            Add(selected.Count > 1 ? "Bulk rename…" : "Rename…", "\uE8AC", () => _ = RenameEntriesAsync(selected));
-            Add("Tags & labels…", "\uE8EC", () => _ = SetTagsAsync(selected));
-
-            var colorSub = new MenuFlyoutSubItem { Text = "Color label", Icon = new FontIcon { Glyph = "\uE790" } };
-            foreach (var (name, hex) in ExplorerColorPalette.Presets)
-            {
-                var ci = new MenuFlyoutItem { Text = name, Icon = new FontIcon { Glyph = "\uE91F", Foreground = ExplorerColorPalette.BrushFromHex(hex) } };
-                ci.Click += (_, _) => _ = SetColorAsync(selected, hex);
-                colorSub.Items.Add(ci);
-            }
-            colorSub.Items.Add(new MenuFlyoutSeparator());
-            var clearColor = new MenuFlyoutItem { Text = "Clear color" };
-            clearColor.Click += (_, _) => _ = SetColorAsync(selected, null);
-            colorSub.Items.Add(clearColor);
-            menu.Items.Add(colorSub);
-
-            Add("Compress to ZIP…", "\uF012", () => _ = CompressEntriesAsync(selected));
-            if (selected.Count == 1 && !first.IsFolder && first.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                Add("Extract ZIP here", "\uE8B7", () => _ = ExtractZipAsync(first));
-
-            if (selected.Count == 1)
-            {
-                menu.Items.Add(new MenuFlyoutSeparator());
-                if (first.IsFolder)
-                {
-                    Add("Bookmark folder", "\uE734", () =>
-                    {
-                        ExplorerStateStore.Shared.ToggleBookmark(first.Path);
-                        BookmarksUpdated?.Invoke();
-                    });
-                    Add("Analyze in Storage", "\uEDA2", () => AnalyzeInStorageRequested?.Invoke(first.Path));
-                }
-                else if (ExplorerSearchEngine.IsImageFile(first.Path))
-                {
-                    Add("Find visually similar images…", "\uE91B", () => VisualSearchRequested?.Invoke(first.Path));
-                }
-                Add("Reveal in Windows Explorer", "\uE838", () =>
-                    Process.Start(new ProcessStartInfo("explorer.exe", first.IsFolder ? $"\"{first.Path}\"" : $"/select,\"{first.Path}\"") { UseShellExecute = true }));
-                Add("Copy path", "\uE8C8", () =>
-                {
-                    var pkg = new DataPackage();
-                    pkg.SetText(first.Path);
-                    Clipboard.SetContent(pkg);
-                });
-                Add("Properties", "\uE946", () => PropertiesRequested?.Invoke(first));
-            }
-            else
-            {
-                Add("Copy all paths", "\uE8C8", () =>
-                {
-                    var pkg = new DataPackage();
-                    pkg.SetText(string.Join(Environment.NewLine, selected.Select(s => s.Path)));
-                    Clipboard.SetContent(pkg);
-                });
-            }
-
-            menu.Items.Add(new MenuFlyoutSeparator());
-            Add("Move to Recycle Bin", "\uE74D", () => _ = RecycleEntriesAsync(selected));
-            Add("Permanently delete…", "\uE74D", () => _ = PermanentDeleteEntriesAsync(selected));
+            Add("Open", "\uE8E5", () => OpenEntry(first), "Enter");
+            if (first.IsFolder) Add("Open in new tab", "\uE710", () => OpenNewTab(first.Path), "Ctrl+Enter");
+            else Add("Spotlight", "\uE890", () => PreviewRequested?.Invoke(first), "Space");
+            if (_searchMode) Add("Open location", "\uE838", () => OpenNewTab(Path.GetDirectoryName(first.Path)!));
+            Break();
         }
+        Add("Copy", "\uE8C8", () => ClipboardRequested?.Invoke(selected, false), "Ctrl+C");
+        Add("Cut", "\uE8C6", () => ClipboardRequested?.Invoke(selected, true), "Ctrl+X");
+        if (CanPaste?.Invoke() == true && (one && first.IsFolder || CurrentLocation.Length > 0))
+            Add("Paste here", "\uE77F", () => PasteRequested?.Invoke(one && first.IsFolder ? first.Path : CurrentLocation));
+        Add(one ? "Rename" : "Bulk rename", "\uE8AC", () => _ = RenameEntriesAsync(selected), "F2");
+        Break();
+        var tags = Group("Tags", "\uE8EC");
+        foreach (var tag in ExplorerStateStore.Shared.AllKnownTags())
+        {
+            bool has = selected.All(e => e.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase));
+            var item = new MenuFlyoutItem { Text = tag, KeyboardAcceleratorTextOverride = has ? "✓" : "",
+                Icon = new FontIcon { Glyph = "\uE91F", Foreground = new ExplorerTag(tag).MarkerBrush } };
+            item.Click += async (_, _) =>
+            {
+                ExplorerStateStore.Shared.UpdateTags(selected.Select(e => e.Path), has ? Array.Empty<string>() : new[] { tag }, has ? new[] { tag } : Array.Empty<string>());
+                BookmarksUpdated?.Invoke();
+                await LoadCurrentAsync();
+            };
+            tags.Items.Add(item);
+        }
+        tags.Items.Add(new MenuFlyoutSeparator());
+        Add("Manage tags…", "\uE70F", () => _ = SetTagsAsync(selected), "Ctrl+Shift+T", tags);
+        var colors = Group("Color label", "\uE790");
+        foreach (var (name, hex) in ExplorerColorPalette.Presets)
+        {
+            var item = new MenuFlyoutItem { Text = name, Icon = new FontIcon { Glyph = "\uE91F", Foreground = ExplorerColorPalette.BrushFromHex(hex) } };
+            item.Click += (_, _) => _ = SetColorAsync(selected, hex);
+            colors.Items.Add(item);
+        }
+        Add("Clear", "\uE711", () => _ = SetColorAsync(selected, null), parent: colors);
 
-        if (args.TryGetPosition(ItemsList, out var point)) menu.ShowAt(ItemsList, point);
-        else menu.ShowAt(ItemsList);
-        args.Handled = true;
+        var send = Group("Copy & share", "\uE72D", "Copy to Windows clipboard");
+        Add("Copy path", "\uE8C8", () =>
+        {
+            var data = new DataPackage();
+            data.SetText(string.Join(Environment.NewLine, selected.Select(e => e.Path)));
+            Clipboard.SetContent(data);
+        }, "Ctrl+Shift+C", send);
+        if (HasOtherPane?.Invoke() == true)
+        {
+            Add("Copy to other pane", "\uE8C8", () => SendToOtherPaneRequested?.Invoke(selected, false), parent: send);
+            Add("Move to other pane", "\uE8DE", () => SendToOtherPaneRequested?.Invoke(selected, true), parent: send);
+        }
+        if (one)
+        {
+            Add("Show in Windows Explorer", "\uE838", () => Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"/select,\"{first.Path}\"") { UseShellExecute = true }), parent: send);
+            if (first.IsFolder)
+            {
+                Add("Toggle bookmark", "\uE734", () => { ExplorerStateStore.Shared.ToggleBookmark(first.Path); BookmarksUpdated?.Invoke(); }, parent: send);
+                Add("Analyze in Storage", "\uEDA2", () => AnalyzeInStorageRequested?.Invoke(first.Path), parent: send);
+            }
+            else if (ExplorerSearchEngine.IsImageFile(first.Path))
+            {
+                var image = Group("Image", "\uE91B", "Convert image", "Read text from image");
+                Add("Find similar", "\uE721", () => VisualSearchRequested?.Invoke(first.Path), parent: image);
+            }
+            else Group("Edit", "\uE70F", "Text editor", "Hex editor");
+            Group("Security", "\uE72E", "Password vault", "Scan with Microsoft Defender", "View permissions", "Windows properties", "SHA-256 and verification");
+        }
+        if (selected.Count == 2 && tools.FirstOrDefault(t => t.Title == "Compare two items") is { } compare)
+            Add("Compare", compare.Glyph, compare.Execute);
+        var archives = Group("Archive & backup", "\uF012", one ? ["Create snapshot", "Version history and recovery"] : []);
+        if (CurrentLocation.Length > 0)
+        {
+            Add("Compress to ZIP…", "\uF012", () => _ = CompressEntriesAsync(selected), parent: archives);
+            if (one && first.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                Add("Extract ZIP here", "\uE8B7", () => _ = ExtractZipAsync(first), parent: archives);
+        }
+        Break();
+        Add("Move to Recycle Bin", "\uE74D", () => _ = RecycleEntriesAsync(selected), "Delete");
+        if (one) Add("Properties", "\uE946", () => PropertiesRequested?.Invoke(first), "Alt+Enter");
+        return menu;
     }
 }

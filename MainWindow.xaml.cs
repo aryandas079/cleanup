@@ -70,6 +70,7 @@ public sealed partial class MainWindow : Window
             if (section == "Storage") ShowStorage();
             else _storageScan?.Cancel();
             if (isFiles) InitializeExplorer();
+            else CloseSpotlight();
             PageScroll.ChangeView(null, 0, null, true);
             if (section != "Dashboard") _scan?.Cancel();
             sender.IsPaneOpen = false;
@@ -83,7 +84,9 @@ public sealed partial class MainWindow : Window
         {
             if (entry is NavigationViewItem item && item.Tag is string tag && tag == section)
             {
+                bool fromKeyboard = sender is Button { FocusState: FocusState.Keyboard };
                 Navigation.SelectedItem = item;
+                if (fromKeyboard) DispatcherQueue.TryEnqueue(FocusSection);
                 break;
             }
         }

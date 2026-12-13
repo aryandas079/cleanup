@@ -51,6 +51,29 @@ internal static class ExplorerSearchEngine
 
         if (string.IsNullOrWhiteSpace(clone.Text) || clone.UseRegex) return clone;
 
+        var spoken = Regex.Match(clone.Text.Trim(),
+            @"^(?:find|show)(?: me)? (?:my )?(?:(large|huge) )?(photos|pictures|images|videos|documents|music|audio|archives|code|folders|files|pdfs)(?: (?:from |modified )?(today|last week|last month|last year))?(?: (?:named|about|containing) (.+))?$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+        if (spoken.Success)
+        {
+            var type = spoken.Groups[2].Value.ToLowerInvariant();
+            if (type == "pdfs") clone.Extension = ".pdf";
+            clone.Category = type switch
+            {
+                "pictures" or "photos" => "Images",
+                "music" => "Audio",
+                "files" or "pdfs" => clone.Category,
+                _ => char.ToUpperInvariant(type[0]) + type[1..]
+            };
+            if (spoken.Groups[1].Success) clone.SizePreset = spoken.Groups[1].Value.Equals("large", StringComparison.OrdinalIgnoreCase) ? "100 MB+" : "1 GB+";
+            clone.DatePreset = spoken.Groups[3].Value.ToLowerInvariant() switch
+            {
+                "today" => "Today", "last week" => "Last 7 days", "last month" => "Last 30 days", "last year" => "Last year", _ => clone.DatePreset
+            };
+            if (clone.Text.Contains(" containing ", StringComparison.OrdinalIgnoreCase)) clone.SearchContent = true;
+            clone.Text = spoken.Groups[4].Value;
+            return clone;
+        }
         var remaining = new List<string>();
         foreach (var token in clone.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -102,7 +125,7 @@ internal static class ExplorerSearchEngine
         var extensions = ParseExtensions(query.Extension);
         var (minSize, maxSize) = ParseSizeRange(query.SizePreset);
         DateTime? minDateUtc = ParseDateCutoff(query.DatePreset);
-        var roots = ResolveRoots(query.Scope, currentLocation);
+        var roots = await Task.Run(() => ResolveRoots(query.Scope, currentLocation), token);
         var store = ExplorerStateStore.Shared;
 
         const int maxResults = 1500;
@@ -126,6 +149,11 @@ internal static class ExplorerSearchEngine
             if (string.IsNullOrWhiteSpace(query.Text)) return true;
             if (bytes <= 0 || bytes > 10L * 1024 * 1024) return false;
             string ext = Path.GetExtension(filePath);
+            if (ext.ToLowerInvariant() is ".docx" or ".xlsx" or ".pptx" or ".odt")
+            {
+                try { return MatchText(ExplorerLibrary.ReadDocument(filePath)); }
+                catch { return false; }
+            }
             if (!TextExtensions.Contains(ext) && bytes > 512 * 1024) return false;
 
             try
@@ -150,6 +178,69 @@ internal static class ExplorerSearchEngine
             catch (OperationCanceledException) { throw; }
             catch { }
             return false;
+        }
+
+        bool marked = !string.IsNullOrEmpty(query.Tag) || !string.IsNullOrEmpty(query.ColorHex);
+        if (marked || (!query.SearchContent && !query.UseRegex && query.Text.Length > 0 &&
+            (query.Scope != ExplorerSearchScope.CurrentFolder || string.IsNullOrEmpty(currentLocation))))
+        {
+            var seen = new ConcurrentDictionary<string,byte>(StringComparer.OrdinalIgnoreCase);
+            bool Accept(string path)
+            {
+                token.ThrowIfCancellationRequested();
+                if (Volatile.Read(ref count) >= maxResults) return false;
+                string name = Path.GetFileName(path);
+                if (marked && !query.SearchContent && !MatchText(name)) return true;
+                string ext = Path.GetExtension(name);
+                if (extensions != null && !extensions.Contains(ext)) return true;
+                try
+                {
+                    FileSystemInfo info = new FileInfo(path);
+                    var attrs = info.Attributes;
+                    if ((int)attrs == -1) return true;
+                    bool folder = (attrs & FileAttributes.Directory) != 0;
+                    string category = FileExplorerService.ClassifySmartCategory(folder, ext);
+                    if (query.Category != "Any" && query.Category != category ||
+                        folder && (extensions != null || minSize.HasValue || maxSize.HasValue || query.SearchContent)) return true;
+                    long bytes = folder ? 0 : ((FileInfo)info).Length;
+                    if (bytes < minSize || bytes > maxSize || info.LastWriteTimeUtc < minDateUtc ||
+                        query.SearchContent && !MatchContent(path, bytes) || !seen.TryAdd(path, 0)) return true;
+                    var meta = store.GetMeta(path);
+                    if (Interlocked.Increment(ref count) > maxResults) return false;
+                    results.Add(new ExplorerEntry
+                    {
+                        Name = name, Path = path, IsFolder = folder, Bytes = bytes, ModifiedUtc = info.LastWriteTimeUtc,
+                        CreatedUtc = info.CreationTimeUtc, SmartCategory = category, TypeLabel = Path.GetDirectoryName(path) ?? "",
+                        IsHidden = (attrs & (FileAttributes.Hidden | FileAttributes.System)) != 0,
+                        Glyph = FileExplorerService.GlyphFor(folder, ext),
+                        IconColorHex = FileExplorerService.IconColorFor(folder, ext),
+                        CustomColorHex = meta?.ColorHex, Tags = meta?.Tags.ToList() ?? []
+                    });
+                    long now = Environment.TickCount64, due = Volatile.Read(ref nextReport);
+                    if (onBatch != null && (count == 1 || now >= due) && Interlocked.CompareExchange(ref nextReport, now + 220, due) == due)
+                        onBatch(results.ToList());
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+                return true;
+            }
+            if (marked)
+            {
+                await Task.Run(() =>
+                {
+                    foreach (var path in store.MarkedPaths(query.Tag, query.ColorHex))
+                    {
+                        if (query.Scope != ExplorerSearchScope.AllDrives && !roots.Any(r =>
+                            path.StartsWith(Path.TrimEndingDirectorySeparator(r).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))) continue;
+                        if (!Accept(path)) break;
+                    }
+                }, token);
+            }
+            else
+            {
+                await Task.WhenAll(roots.Select(root => Task.Run(() =>
+                    ExplorerNameIndex.For(root).Find(query.Text, Accept, token), token)));
+            }
+            return results.ToList();
         }
 
         await Task.Run(() =>
@@ -239,7 +330,8 @@ internal static class ExplorerSearchEngine
                                     CreatedUtc = createdUtc,
                                     TypeLabel = isDir ? "File folder" : Path.GetDirectoryName(fullPath) ?? "File",
                                     SmartCategory = category,
-                                    Glyph = isDir ? "\uE8B7" : (query.SearchContent ? "\uE8A5" : "\uE7C3"),
+                                    Glyph = FileExplorerService.GlyphFor(isDir, ext),
+                                    IconColorHex = FileExplorerService.IconColorFor(isDir, ext),
                                     IsHidden = (e.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0,
                                     CustomColorHex = meta?.ColorHex,
                                     Tags = meta?.Tags.ToList() ?? new List<string>()
@@ -340,6 +432,7 @@ internal static class ExplorerSearchEngine
                     TypeLabel = Path.GetDirectoryName(file) ?? "Image",
                     SmartCategory = "Images",
                     Glyph = "\uE91B",
+                    IconColorHex = FileExplorerService.IconColorFor(false, fi.Extension),
                     IsHidden = (fi.Attributes & FileAttributes.Hidden) != 0,
                     CustomColorHex = meta?.ColorHex,
                     Tags = tags
@@ -407,7 +500,8 @@ internal static class ExplorerSearchEngine
             if (!string.IsNullOrEmpty(root) && Directory.Exists(root))
                 return new List<string> { root };
         }
-        return FileExplorerService.GetDrives().Select(d => d.Root).ToList();
+        return DriveInfo.GetDrives().Where(d => d.DriveType is DriveType.Fixed or DriveType.Removable or DriveType.Network)
+            .Select(d => d.Name).ToList();
     }
 
     private static HashSet<string>? ParseExtensions(string raw)

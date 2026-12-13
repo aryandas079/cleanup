@@ -21,18 +21,39 @@ public sealed class ExplorerEntry
     public required string TypeLabel { get; init; }
     public required string SmartCategory { get; init; }
     public required string Glyph { get; init; }
+    public string? IconColorHex { get; init; }
     public required bool IsHidden { get; init; }
     public string? CustomColorHex { get; init; }
     public List<string> Tags { get; init; } = new();
 
+    public IReadOnlyList<ExplorerTag> Markers => Tags.Count == 0 ? Array.Empty<ExplorerTag>() : Tags.Select(name => new ExplorerTag(name)).ToArray();
     public string SizeText => IsFolder ? "" : SystemData.Size(Bytes);
     public string ModifiedText => ModifiedUtc == default ? "" : ModifiedUtc.ToLocalTime().ToString("yyyy-MM-dd  HH:mm");
     public double ItemOpacity => IsHidden ? 0.62 : 1.0;
 
+    public Brush IconBrush => string.IsNullOrEmpty(IconColorHex)
+        ? (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"]
+        : ExplorerColorPalette.BrushFromHex(IconColorHex);
     public Visibility ColorVisibility => string.IsNullOrEmpty(CustomColorHex) ? Visibility.Collapsed : Visibility.Visible;
     public Brush ColorDotBrush => ExplorerColorPalette.BrushFromHex(CustomColorHex);
     public Visibility TagsVisibility => Tags.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     public string TagsText => Tags.Count > 0 ? string.Join("  ·  ", Tags) : "";
+}
+
+public sealed record ExplorerTag(string Name)
+{
+    public Brush MarkerBrush => ExplorerColorPalette.BrushFromHex(Hex(Name));
+    internal static string Hex(string name)
+    {
+        var key = name.ToUpperInvariant();
+        int i = key switch
+        {
+            "ARCHIVE" => 6, "IMPORTANT" => 0, "WORK" => 5,
+            "PERSONAL" => 3, "PROJECT" => 1, "REVIEW" => 2,
+            _ => (int)(key.Aggregate(17u, (hash, c) => unchecked(hash * 31 + c)) % 8)
+        };
+        return ExplorerColorPalette.Presets[i].Hex;
+    }
 }
 
 public sealed class ExplorerGroup : List<ExplorerEntry>
@@ -158,21 +179,27 @@ internal static class ExplorerColorPalette
         return hex;
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SolidColorBrush> BrushCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
     internal static Brush BrushFromHex(string? hex)
     {
         if (string.IsNullOrEmpty(hex) || hex.Length != 7 || hex[0] != '#')
             return new SolidColorBrush(Colors.Transparent);
-        try
+        return BrushCache.GetOrAdd(hex, static h =>
         {
-            byte r = Convert.ToByte(hex.Substring(1, 2), 16);
-            byte g = Convert.ToByte(hex.Substring(3, 2), 16);
-            byte b = Convert.ToByte(hex.Substring(5, 2), 16);
-            return new SolidColorBrush(Color.FromArgb(255, r, g, b));
-        }
-        catch
-        {
-            return new SolidColorBrush(Colors.Transparent);
-        }
+            try
+            {
+                byte r = Convert.ToByte(h.Substring(1, 2), 16);
+                byte g = Convert.ToByte(h.Substring(3, 2), 16);
+                byte b = Convert.ToByte(h.Substring(5, 2), 16);
+                return new SolidColorBrush(Color.FromArgb(255, r, g, b));
+            }
+            catch
+            {
+                return new SolidColorBrush(Colors.Transparent);
+            }
+        });
     }
 }
 
@@ -293,6 +320,14 @@ internal sealed class ExplorerStateStore
                 SaveMetaLocked();
             }
         }
+    }
+
+    internal string[] MarkedPaths(string? tag, string? color)
+    {
+        lock (_gate) return _metadata.Where(p =>
+            (string.IsNullOrEmpty(tag) || p.Value.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) &&
+            (string.IsNullOrEmpty(color) || string.Equals(p.Value.ColorHex, color, StringComparison.OrdinalIgnoreCase)))
+            .Select(p => p.Key).ToArray();
     }
 
     internal List<string> AllKnownTags()

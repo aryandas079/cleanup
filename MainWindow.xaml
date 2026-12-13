@@ -5,6 +5,7 @@
     xmlns:local="using:CleanApp"
     Title="cleanup">
     <NavigationView x:Name="Navigation"
+        PreviewKeyDown="App_PreviewKeyDown"
         PaneDisplayMode="LeftCompact"
         IsBackButtonVisible="Collapsed"
         IsSettingsVisible="False"
@@ -45,9 +46,9 @@
                     <Setter Property="Padding" Value="8,4" />
                 </Style>
             </Grid.Resources>
-            <ScrollViewer x:Name="PageScroll" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="PageScroll" XYFocusKeyboardNavigation="Enabled" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="32,28,32,32" Spacing="18">
-                    <TextBlock x:Name="PageTitle" Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
+                    <TextBlock x:Name="PageTitle" ToolTipService.ToolTip="Keyboard shortcuts (F1)" Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
                     <StackPanel x:Name="MemoryPage" Visibility="Collapsed" Spacing="16">
                         <Border Style="{StaticResource PanelStyle}" Padding="20,18">
                             <StackPanel Spacing="14">
@@ -280,7 +281,12 @@
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
-            <Grid x:Name="FilesPage" Visibility="Collapsed" Margin="28,22,28,18" RowSpacing="10" KeyDown="FilesPage_KeyDown">
+            <Grid x:Name="FilesPage" Visibility="Collapsed" Margin="20,16,20,12" RowSpacing="6">
+                <Grid.Resources>
+                    <Style TargetType="ScrollBar">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </Style>
+                </Grid.Resources>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -289,20 +295,26 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Top Header + Command Palette / Layout / Workspaces / Queue / Undo-Redo -->
-                <Grid ColumnSpacing="12">
+                <Grid ColumnSpacing="10" Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Files" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Name="CommandPaletteButton" Click="CommandPalette_Click" Padding="10,6" ToolTipService.ToolTip="Command Palette (Ctrl+K)">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE756;" FontSize="13" />
-                                <TextBlock Text="Commands" FontSize="12" />
-                            </StackPanel>
-                        </Button>
+                    <TextBlock Text="Files" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,18,0"/>
+                    <Grid Grid.Column="1" MaxWidth="720">
+                        <TextBox x:Name="GlobalSearchBox" PreviewKeyDown="GlobalSearchBox_KeyDown" TextChanged="GlobalSearchBox_TextChanged"
+                                 PlaceholderText="Search all drives" AutomationProperties.Name="Search files" Padding="36,7,32,7" CornerRadius="8"/>
+                        <FontIcon Glyph="&#xE721;" FontSize="14" HorizontalAlignment="Left" Margin="12,0" Opacity="0.7" IsHitTestVisible="False"/>
+                    </Grid>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
+                        <ToggleButton x:Name="SearchFiltersToggle" Click="SearchFiltersToggle_Click" ToolTipService.ToolTip="Search options" AutomationProperties.Name="Search options" BorderThickness="0">
+                            <FontIcon Glyph="&#xE71C;" FontSize="15" />
+                        </ToggleButton>
+                        <Button Content="View" Background="Transparent" BorderThickness="0" Padding="12,6">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Spacing="10">
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="3">
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <Button x:Name="LayoutSingleBtn" Content="Single" Tag="1" Click="LayoutMode_Click" Padding="10,5" CornerRadius="6" FontSize="12" />
@@ -310,16 +322,18 @@
                                 <Button x:Name="LayoutQuadBtn" Content="Quad" Tag="4" Click="LayoutMode_Click" Padding="10,5" CornerRadius="6" FontSize="12" />
                             </StackPanel>
                         </Border>
-                        <Button x:Name="UndoButton" Click="Undo_Click" IsEnabled="False" Padding="10,6" ToolTipService.ToolTip="Undo (Ctrl+Z)">
+                                        <CheckBox Content="Show sidebar" x:Name="ShowPlaces" IsChecked="True" Click="Appearance_Click" />
+                                        <CheckBox Content="Show actions on selection" x:Name="ShowActions" IsChecked="True" Click="Appearance_Click" />
+                                        <StackPanel Orientation="Horizontal" Spacing="5"><Button x:Name="UndoButton" Click="Undo_Click" IsEnabled="False" Padding="10,6" ToolTipService.ToolTip="Undo (Ctrl+Z)">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE7A7;" FontSize="13" />
-                                <TextBlock Text="Undo" FontSize="12" />
+
                             </StackPanel>
                         </Button>
                         <Button x:Name="RedoButton" Click="Redo_Click" IsEnabled="False" Padding="10,6" ToolTipService.ToolTip="Redo (Ctrl+Y)">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE7A6;" FontSize="13" />
-                                <TextBlock Text="Redo" FontSize="12" />
+
                             </StackPanel>
                         </Button>
                         <Button x:Name="WorkspacesButton" Click="Workspaces_Click" Padding="10,6" ToolTipService.ToolTip="Workspaces &amp; saved sessions">
@@ -328,17 +342,33 @@
                                 <TextBlock Text="Workspaces" FontSize="12" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="QueueButton" Click="QueueButton_Click" Padding="10,6" ToolTipService.ToolTip="File operation queue">
+                        </StackPanel>
+                                        <ComboBox Header="Theme" x:Name="FilesTheme" HorizontalAlignment="Stretch" SelectionChanged="FilesTheme_Changed">
+                                            <x:String>System</x:String><x:String>Light</x:String><x:String>Dark</x:String>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+
+                        <Button x:Name="CommandPaletteButton" Click="CommandPalette_Click" Background="Transparent" BorderThickness="0" Padding="10,6" ToolTipService.ToolTip="Command Palette (Ctrl+K)">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE756;" FontSize="13" />
+                                <TextBlock Text="Tools" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="QueueButton" Click="QueueButton_Click" Background="Transparent" BorderThickness="0" Padding="10,6" ToolTipService.ToolTip="File operation queue">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE895;" FontSize="13" />
-                                <TextBlock x:Name="QueueLabel" Text="Queue" FontSize="12" />
+                                <TextBlock x:Name="QueueLabel" Text="" FontSize="12" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
                 </Grid>
 
                 <!-- Batch & File Management Toolbar -->
-                <Border Grid.Row="1" Style="{StaticResource PanelStyle}" Padding="10,7">
+                <Border x:Name="FileActionsBar" Visibility="Collapsed" Grid.Row="1" Padding="0,2">
                     <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <Button x:Name="CmdNewFolder" Click="CmdNewFolder_Click" Padding="10,5">
@@ -356,71 +386,65 @@
                             <Button x:Name="CmdRename" Click="CmdRename_Click" Padding="10,5">
                                 <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE8AC;" FontSize="13" /><TextBlock x:Name="CmdRenameLabel" Text="Rename" FontSize="12" /></StackPanel>
                             </Button>
-                            <Button x:Name="CmdTags" Click="CmdTags_Click" Padding="10,5">
+                            <Button Content="More" Padding="12,5">
+                                <Button.Flyout>
+                                    <Flyout>
+                                        <StackPanel Spacing="4">
+                            <Button HorizontalAlignment="Stretch" x:Name="CmdTags" Click="CmdTags_Click" Padding="10,5">
                                 <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE8EC;" FontSize="13" /><TextBlock Text="Tags" FontSize="12" /></StackPanel>
                             </Button>
-                            <Button x:Name="CmdColor" Padding="10,5">
+                            <Button HorizontalAlignment="Stretch" x:Name="CmdColor" Padding="10,5">
                                 <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE790;" FontSize="13" /><TextBlock Text="Color" FontSize="12" /></StackPanel>
                                 <Button.Flyout>
                                     <MenuFlyout x:Name="ColorToolbarMenu" />
                                 </Button.Flyout>
                             </Button>
-                            <Button x:Name="CmdOrganize" Click="CmdOrganize_Click" Padding="10,5">
+                            <Button HorizontalAlignment="Stretch" x:Name="CmdOrganize" Click="CmdOrganize_Click" Padding="10,5">
                                 <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE8CB;" FontSize="13" /><TextBlock Text="Smart organize" FontSize="12" /></StackPanel>
                             </Button>
-                            <Button x:Name="CmdZip" Click="CmdZip_Click" Padding="10,5">
+                            <Button HorizontalAlignment="Stretch" x:Name="CmdZip" Click="CmdZip_Click" Padding="10,5">
                                 <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xF012;" FontSize="13" /><TextBlock Text="Compress ZIP" FontSize="12" /></StackPanel>
                             </Button>
-                            <Button x:Name="CmdRecycle" Click="CmdRecycle_Click" Padding="10,5">
+                            <Button HorizontalAlignment="Stretch" x:Name="CmdRecycle" Click="CmdRecycle_Click" Padding="10,5">
                                 <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE74D;" FontSize="13" /><TextBlock Text="Recycle" FontSize="12" /></StackPanel>
                             </Button>
-                            <Button x:Name="CmdDelete" Click="CmdDelete_Click" Padding="10,5">
+                            <Button HorizontalAlignment="Stretch" x:Name="CmdDelete" Click="CmdDelete_Click" Padding="10,5">
                                 <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE74D;" FontSize="13" Foreground="#E04F5F" /><TextBlock Text="Delete permanently" FontSize="12" /></StackPanel>
+                            </Button>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
                             </Button>
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
 
-                <!-- Global Search & Advanced Filters -->
-                <Border Grid.Row="2" Style="{StaticResource PanelStyle}" Padding="10,8">
+
+                <Border x:Name="AdvancedSearchPanel" Grid.Row="2" Visibility="Collapsed" Style="{StaticResource PanelStyle}" Padding="10,8">
                     <StackPanel Spacing="8">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox x:Name="GlobalSearchBox" KeyDown="GlobalSearchBox_KeyDown"
-                                     PlaceholderText="Global search across folders/drives (supports tag:, ext:, color:, content:, regex)" FontSize="12" />
-                            <ComboBox Grid.Column="1" x:Name="SearchScopeBox" SelectedIndex="0" FontSize="12" MinWidth="130">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ComboBox x:Name="SearchScopeBox" SelectedIndex="2" SelectionChanged="SearchScope_Changed" FontSize="12" MinWidth="130">
                                 <x:String>Current folder</x:String>
                                 <x:String>Current drive</x:String>
                                 <x:String>All drives</x:String>
                             </ComboBox>
-                            <ToggleButton Grid.Column="2" x:Name="SearchRegexToggle" Content=".*" ToolTipService.ToolTip="Regular expression search" Padding="10,6" FontSize="12" />
-                            <ToggleButton Grid.Column="3" x:Name="SearchContentToggle" Content="In files" ToolTipService.ToolTip="Search inside file contents" Padding="10,6" FontSize="12" />
-                            <ToggleButton Grid.Column="4" x:Name="SearchFiltersToggle" Click="SearchFiltersToggle_Click" Content="Filters" ToolTipService.ToolTip="Show advanced search filters" Padding="10,6" FontSize="12" />
-                            <Button Grid.Column="5" x:Name="GlobalSearchGo" Click="GlobalSearchGo_Click" Style="{ThemeResource AccentButtonStyle}" Padding="14,6" Content="Search" FontSize="12" />
-                            <Button Grid.Column="6" x:Name="VisualSearchButton" Click="VisualSearch_Click" Padding="10,6" ToolTipService.ToolTip="Find visually similar images">
+                            <Button x:Name="GlobalSearchGo" Click="GlobalSearchGo_Click" Style="{ThemeResource AccentButtonStyle}" Padding="14,6" Content="Search" FontSize="12" />
+                            <Button x:Name="VisualSearchButton" Click="VisualSearch_Click" Padding="10,6" ToolTipService.ToolTip="Find visually similar images">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
                                     <FontIcon Glyph="&#xE91B;" FontSize="12" />
                                     <TextBlock Text="Similar" FontSize="12" />
                                 </StackPanel>
                             </Button>
-                            <Button Grid.Column="7" x:Name="SearchHistoryButton" Click="SearchHistory_Click" Padding="10,6" ToolTipService.ToolTip="Search history &amp; saved queries">
+                            <Button x:Name="SearchHistoryButton" Click="SearchHistory_Click" Padding="10,6" ToolTipService.ToolTip="Search history &amp; saved queries">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
                                     <FontIcon Glyph="&#xE81C;" FontSize="12" />
                                     <TextBlock Text="Saved" FontSize="12" />
                                 </StackPanel>
                             </Button>
-                        </Grid>
-
-                        <StackPanel x:Name="AdvancedSearchPanel" Visibility="Collapsed" Orientation="Horizontal" Spacing="8">
+                            <ToggleButton x:Name="SearchRegexToggle" Content=".*" ToolTipService.ToolTip="Regular expression search" Padding="10,6" FontSize="12" />
+                            <ToggleButton x:Name="SearchContentToggle" Content="In files" ToolTipService.ToolTip="Search inside file contents" Padding="10,6" FontSize="12" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
                             <ComboBox x:Name="FilterCategoryBox" SelectedIndex="0" FontSize="12" MinWidth="115" ToolTipService.ToolTip="File category">
                                 <x:String>Any</x:String><x:String>Folders</x:String><x:String>Documents</x:String><x:String>Images</x:String>
                                 <x:String>Videos</x:String><x:String>Audio</x:String><x:String>Archives</x:String><x:String>Installers</x:String>
@@ -441,13 +465,13 @@
                 </Border>
 
                 <!-- Left Sidebar + Multi-pane Host -->
-                <Grid Grid.Row="3" ColumnSpacing="12">
+                <Grid Grid.Row="3" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="210" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Style="{StaticResource PanelStyle}" Padding="8,10">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Border x:Name="PlacesPanel" Width="176" Padding="0,4,6,4">
+                        <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden">
                             <StackPanel x:Name="ExplorerSidebar" Spacing="2" />
                         </ScrollViewer>
                     </Border>
@@ -455,7 +479,22 @@
                 </Grid>
 
                 <!-- Global Explorer feedback / queue bar -->
-                <TextBlock Grid.Row="4" x:Name="ExplorerGlobalStatus" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="4,0,0,0" />
+                <TextBlock Grid.Row="4" x:Name="ExplorerGlobalStatus" Visibility="Collapsed" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="4,0,0,0" />
+            </Grid>
+            <Grid x:Name="Spotlight" Visibility="Collapsed" Background="#B8080A0D"
+                  PreviewKeyDown="Spotlight_KeyDown" PointerPressed="Spotlight_PointerPressed" TabFocusNavigation="Cycle" Padding="36,24">
+                <Border CornerRadius="12" MaxWidth="1160" MaxHeight="860" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Grid>
+                        <Grid x:Name="SpotBody" CornerRadius="12" />
+                        <Button x:Name="SpotClose" Click="SpotClose_Click"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
+                                Padding="8,6" CornerRadius="8"
+                                Background="#7A000000" Foreground="White" BorderThickness="0"
+                                AutomationProperties.Name="Close preview">
+                            <FontIcon Glyph="&#xE711;" FontSize="13"/>
+                        </Button>
+                    </Grid>
+                </Border>
             </Grid>
         </Grid>
     </NavigationView>

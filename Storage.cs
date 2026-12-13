@@ -133,23 +133,27 @@ public sealed partial class MainWindow
             disk.Path = disk.Root;
             ShowStorage();
         };
-        StorageUp.Click += (_, _) =>
+        StorageUp.Click += (_, _) => StorageParent();
+        StorageRefresh.Click += (_, _) => RefreshStorage();
+    }
+
+    private void StorageParent()
+    {
+        if (_activeDisk is { } disk && Directory.GetParent(disk.Path) is { } parent)
         {
-            if (_activeDisk is { } disk && Directory.GetParent(disk.Path) is { } parent)
-            {
-                disk.Path = parent.FullName;
-                ShowStorage();
-            }
-        };
-        StorageRefresh.Click += (_, _) =>
+            disk.Path = parent.FullName;
+            ShowStorage();
+        }
+    }
+
+    private void RefreshStorage()
+    {
+        if (_storageScan != null) _storageScan.Cancel();
+        else if (_activeDisk is { } disk)
         {
-            if (_storageScan != null) _storageScan.Cancel();
-            else if (_activeDisk is { } disk)
-            {
-                _driveSizes.Remove(disk.Root);
-                ShowStorage();
-            }
-        };
+            _driveSizes.Remove(disk.Root);
+            ShowStorage();
+        }
     }
 
     private void ChooseDisk()
@@ -186,6 +190,10 @@ public sealed partial class MainWindow
         var totals = scan.Totals;
         var path = disk.Path;
 
+        var oldFocus = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(StoragePage.XamlRoot) as Control;
+        bool fromRows = oldFocus?.FocusState == FocusState.Keyboard &&
+            (KeyboardFocus.Inside(oldFocus, StorageRows) || KeyboardFocus.Inside(oldFocus, StorageBar));
+        if (fromRows) KeyboardFocus.Move(DiskPicker);
         _reviewStatus = "Scanning…";
         if (_review != null && (_review.CurrentPath.Equals(path, StringComparison.OrdinalIgnoreCase) || path == disk.Root))
             _review.UpdateStatus(scan.Cleanup, _reviewStatus);
@@ -213,7 +221,9 @@ public sealed partial class MainWindow
         {
             if (_storageScan != source || token.IsCancellationRequested || partial.Bytes == 0) return;
             measured = $"   ·   {Size(partial.Bytes)} so far";
-            DrawUsage(disk, partial, true);
+            var focus = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(StoragePage.XamlRoot) as DependencyObject;
+            if (!KeyboardFocus.Inside(focus, StorageRows) && !KeyboardFocus.Inside(focus, StorageBar))
+                DrawUsage(disk, partial, true);
         });
         try
         {
@@ -224,7 +234,16 @@ public sealed partial class MainWindow
             }, token);
             token.ThrowIfCancellationRequested();
             if (path == disk.Root) scan.RootScanned = true;
+            var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(StoragePage.XamlRoot) as Button;
+            bool restore = KeyboardFocus.Inside(focused, StorageRows) || KeyboardFocus.Inside(focused, StorageBar);
             DrawUsage(disk, result);
+            if (fromRows && focused == DiskPicker && DiskPicker.FocusState == FocusState.Keyboard)
+                KeyboardFocus.Move(StorageRows.Children.OfType<Button>().FirstOrDefault());
+            else if (restore)
+            {
+                var match = StorageRows.Children.OfType<Button>().FirstOrDefault(b => b.Tag is string path && path == focused?.Tag as string);
+                KeyboardFocus.Move(match ?? DiskPicker);
+            }
 
             _reviewStatus = result.Skipped == 0 ? "" : $"{result.Skipped:N0} links or unreadable entries skipped";
         }
@@ -396,6 +415,7 @@ public sealed partial class MainWindow
             Place(row, dot, Icon(entry.Folder ? "\uE8B7" : "\uE7C3"), Text(name), Text(Size(entry.Bytes)),
                 Icon(entry.Folder ? "\uE76C" : "\uE946", 12));
             var button = RowButton(row);
+            button.Tag = entry.Path;
             AutomationProperties.SetName(button, $"{name}   {Size(entry.Bytes)}");
             ToolTipService.SetToolTip(button, name);
             button.Click += async (_, _) => await Open(entry);

@@ -1,0 +1,127 @@
+param([string]$Output = 'bin\ExplorerTest', [switch]$Keyboard)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$folder = (Resolve-Path $Output).Path
+# Use the standard-user test build.
+$process = Start-Process -FilePath "$folder\cleanup.exe" -WorkingDirectory $folder -PassThru
+try {
+    $window = $null
+    for ($i=0; $i -lt 140; $i++) {
+        Start-Sleep -Milliseconds 300
+        $process.Refresh()
+        if ($process.HasExited) { throw "Test app exited with $($process.ExitCode)" }
+        if ($process.MainWindowHandle -ne 0) {
+            $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+            break
+        }
+    }
+    if (!$window) { throw 'No test app window' }
+    function Find-ExplorerControl([string]$name,[string]$property='AutomationIdProperty') {
+        $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::$property,$name)
+        for ($i=0; $i -lt 20; $i++) {
+            $control = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)
+            if ($control) { return $control }
+            Start-Sleep -Milliseconds 200
+        }
+        throw "Missing $name"
+    }
+    $files = Find-ExplorerControl Files NameProperty
+    $files.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $tools = Find-ExplorerControl CommandPaletteButton
+    $null = Find-ExplorerControl GlobalSearchBox
+    Write-Output 'PASS Files navigation and search'
+    $filters = Find-ExplorerControl SearchFiltersToggle
+    $toggle = $filters.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+    $toggle.Toggle()
+    $null = Find-ExplorerControl FilterCategoryBox
+    $null = Find-ExplorerControl SearchRegexToggle
+    $toggle.Toggle()
+    Write-Output 'PASS expandable filters'
+    if ($Keyboard) {
+        Add-Type -AssemblyName System.Windows.Forms
+        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class ExplorerWindowCheck { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }'
+        function Send-ExplorerKey([string]$keys) {
+            if ([ExplorerWindowCheck]::GetForegroundWindow() -ne $process.MainWindowHandle) { throw 'Test window lost focus' }
+            [Windows.Forms.SendKeys]::SendWait($keys)
+            Start-Sleep -Milliseconds 300
+        }
+        $fixture = Join-Path (Resolve-Path obj).Path ('preview-' + [guid]::NewGuid().ToString('N'))
+        $null = New-Item -ItemType Directory $fixture
+        [IO.File]::WriteAllText("$fixture\A.txt", 'Spotlight sample document')
+        Copy-Item 'Assets\cleanup.png' "$fixture\B.png"
+        $search = Find-ExplorerControl GlobalSearchBox
+        $search.SetFocus()
+        Send-ExplorerKey '%1'
+        $null = Find-ExplorerControl AppsButton
+        $apps = Find-ExplorerControl AppsButton
+        $apps.SetFocus()
+        Send-ExplorerKey '{DOWN}'
+        if ($apps.Current.HasKeyboardFocus) { throw 'Dashboard arrow navigation failed' }
+        Send-ExplorerKey '^{PGDN}'
+        if ((Find-ExplorerControl PageTitle).Current.Name -ne "Memory") { throw "Memory navigation failed" }
+        $null = Find-ExplorerControl TrimMemoryButton
+        Send-ExplorerKey '^{PGDN}'
+        $disk = Find-ExplorerControl DiskPicker
+        if (!$disk.Current.HasKeyboardFocus) { throw 'Storage did not receive focus' }
+        Send-ExplorerKey '{F6}'
+        Send-ExplorerKey '{F6}'
+        if (!$disk.Current.HasKeyboardFocus) { throw 'F6 did not restore content focus' }
+        Send-ExplorerKey '{F1}'
+        $null = Find-ExplorerControl 'Keyboard shortcuts' NameProperty
+        Send-ExplorerKey '{ESC}'
+        Send-ExplorerKey '%5'
+        if ((Find-ExplorerControl PageTitle).Current.Name -ne 'About') { throw 'About navigation failed' }
+        Send-ExplorerKey '^{PGUP}'
+        $search = Find-ExplorerControl GlobalSearchBox
+        $search.SetFocus()
+        Write-Output 'PASS app section shortcuts, menu focus, keyboard help'
+        Send-ExplorerKey '^t'
+        Send-ExplorerKey '^l'
+        $path = Find-ExplorerControl PathBox
+        $path.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($fixture)
+        Send-ExplorerKey '{ENTER}'
+        $null = Find-ExplorerControl 'A.txt' NameProperty
+        Send-ExplorerKey '{F6}'
+        Send-ExplorerKey ' '
+        $null = Find-ExplorerControl SpotClose
+        $null = Find-ExplorerControl 'Spotlight sample document' NameProperty
+        Send-ExplorerKey '{RIGHT}'
+        $title = Find-ExplorerControl SpotTitle
+        if ($title.Current.Name -ne 'B.png') { throw "Preview did not advance to image" }
+        Send-ExplorerKey ' '
+        Send-ExplorerKey '+{F10}'
+        $null = Find-ExplorerControl 'Color label' NameProperty
+        $null = Find-ExplorerControl 'Security' NameProperty
+        Send-ExplorerKey '{ESC}'
+        Send-ExplorerKey '^+t'
+        $null = Find-ExplorerControl 'Custom tags & labels' NameProperty
+        Send-ExplorerKey '{ESC}'
+        Write-Output 'PASS context menu groups and keyboard tag dialog'
+        Send-ExplorerKey '^w'
+        Write-Output 'PASS keyboard navigation, text preview, next image and close'
+        Send-ExplorerKey '^f'
+        Send-ExplorerKey 'cleanapp.csproj'
+        $queryText = $search.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
+        if ($queryText -ne 'cleanapp.csproj') { throw "Expected the full filename in the search box, received $($queryText.Length) characters" }
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'CleanApp.csproj')
+        do {
+            $hit = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)
+            if ($hit) { break }
+            Start-Sleep -Milliseconds 250
+        } while ($watch.Elapsed.TotalSeconds -lt 31)
+        if (!$hit) {
+            foreach ($id in 'StatusText','EmptyText','ExplorerGlobalStatus') {
+                $label = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,$id))
+                if ($label) { Write-Output $label.Current.Name }
+            }
+            throw 'Device-wide incremental search did not find CleanApp.csproj' }
+        Write-Output 'PASS device-wide search as you type'
+        Send-ExplorerKey '{ESC}'
+    }
+    $tools.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = Find-ExplorerControl 'Quick preview' NameProperty
+    Write-Output 'PASS Tools palette'
+} finally {
+    if (!$process.HasExited) { $null = $process.CloseMainWindow() }
+}

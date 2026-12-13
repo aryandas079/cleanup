@@ -23,12 +23,31 @@ public sealed partial class MainWindow
     private readonly List<string> _clipboardPaths = new();
     private bool _clipboardCut;
     private CancellationTokenSource? _globalSearchCts;
+    private ExplorerPane? _searchPane;
 
     private void InitializeExplorer()
     {
         if (_explorerInitialized) return;
         _explorerInitialized = true;
 
+        SearchScopeBox.SelectedIndex = 2;
+        WarmFileIndex();
+        ExplorerSidebar.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == VirtualKey.Right) { _activePane?.FocusFiles(); e.Handled = true; return; }
+            if (e.Key is not (VirtualKey.Up or VirtualKey.Down or VirtualKey.Home or VirtualKey.End)) return;
+            var buttons = ExplorerSidebar.Children.OfType<Button>().ToList();
+            if (buttons.Count == 0) return;
+            int pos = buttons.FindIndex(b => b.FocusState != FocusState.Unfocused);
+            int index = e.Key switch { VirtualKey.Home => 0, VirtualKey.End => buttons.Count - 1, VirtualKey.Up => pos - 1, _ => pos + 1 };
+            buttons[Math.Clamp(index, 0, buttons.Count - 1)].Focus(FocusState.Keyboard);
+            e.Handled = true;
+        };
+        Closed += (_, _) => { ClearSpotlight(); ExplorerNameIndex.Reset(); };
+        ExplorerGlobalStatus.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) =>
+            ExplorerGlobalStatus.Visibility = string.IsNullOrEmpty(ExplorerGlobalStatus.Text) ? Visibility.Collapsed : Visibility.Visible);
+        LoadFilesView();
+        LoadCommandSettings();
         BuildColorToolbarMenu();
         PopulateSearchFilterChoices();
         ExplorerUndoManager.Shared.Changed += () => DispatcherQueue.TryEnqueue(UpdateUndoRedoUi);
@@ -80,8 +99,19 @@ public sealed partial class MainWindow
             HasOtherPane = () => _panes.Count > 1,
             CanPaste = () => _clipboardPaths.Count > 0
         };
+        pane.PreviewRequested += entry => _ = RunTool(() => PreviewFile(entry));
+        pane.OpenedFile += path => RememberFile(_openedFiles, path);
+        pane.AvailableTools = FileTools;
+        pane.IsPinned = _pinnedTools.Contains;
         pane.Activated += SetActivePane;
         pane.SessionChanged += SaveCurrentSession;
+        pane.SearchEnded += target =>
+        {
+            if (_searchPane != target) return;
+            _globalSearchCts?.Cancel();
+            if (target == _activePane && GlobalSearchBox.FocusState == FocusState.Unfocused)
+                GlobalSearchBox.Text = "";
+        };
         pane.SelectionUpdated += UpdateToolbarState;
         pane.BookmarksUpdated += PopulateExplorerSidebar;
         pane.AnalyzeInStorageRequested += path =>
@@ -125,6 +155,7 @@ public sealed partial class MainWindow
 
     private void SetActivePane(ExplorerPane pane)
     {
+        if (_activePane != pane) _autoSearch?.Cancel();
         _activePane = pane;
         foreach (var p in _panes)
             p.SetActive(p == pane);
@@ -138,7 +169,10 @@ public sealed partial class MainWindow
         while (_panes.Count < _explorerLayoutMode)
             _panes.Add(CreatePane());
         while (_panes.Count > _explorerLayoutMode)
+        {
+            if (_panes[^1] == _searchPane) _globalSearchCts?.Cancel();
             _panes.RemoveAt(_panes.Count - 1);
+        }
 
         PaneGrid.Children.Clear();
         PaneGrid.RowDefinitions.Clear();
@@ -320,19 +354,24 @@ public sealed partial class MainWindow
         foreach (var drive in FileExplorerService.GetDrives())
             AddNavItem(drive.Title, "\uEDA2", drive.Root);
 
-        AddSectionHeader("Filter by tag");
-        foreach (var tag in ExplorerStateStore.Shared.AllKnownTags().Take(10))
+        AddSectionHeader("Tags");
+        foreach (var tag in ExplorerStateStore.Shared.AllKnownTags())
         {
             string currentTag = tag;
             var grid = Columns(18, -1);
             grid.ColumnSpacing = 8;
-            var icon = Icon("\uE8EC", 13);
+            var icon = new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 10, Height = 10, Fill = new ExplorerTag(tag).MarkerBrush };
             icon.VerticalAlignment = VerticalAlignment.Center;
             Place(grid, icon, Text(currentTag, false, 12));
             var btn = RowButton(grid);
             btn.Padding = new Thickness(8, 5, 6, 5);
             btn.CornerRadius = new CornerRadius(6);
-            btn.Click += (_, _) => _activePane?.SetTagFilter(currentTag);
+            btn.Click += (_, _) =>
+            {
+                _autoSearch?.Cancel();
+                GlobalSearchBox.Text = "";
+                _ = RunGlobalSearchAsync(new ExplorerSearchQuery { Tag = currentTag, Scope = ExplorerSearchScope.AllDrives }, false);
+            };
             ExplorerSidebar.Children.Add(btn);
         }
     }
@@ -343,7 +382,8 @@ public sealed partial class MainWindow
         var pane = _activePane;
         bool inFolder = pane != null && !string.IsNullOrEmpty(pane.CurrentLocation);
         var selected = pane?.SelectedEntries() ?? new List<ExplorerEntry>();
-        bool hasSelection = inFolder && selected.Count > 0;
+        bool hasSelection = selected.Count > 0;
+        FileActionsBar.Visibility = ShowActions.IsChecked == true && hasSelection ? Visibility.Visible : Visibility.Collapsed;
 
         CmdNewFolder.IsEnabled = inFolder;
         CmdCopy.IsEnabled = hasSelection;
@@ -373,7 +413,8 @@ public sealed partial class MainWindow
     {
         if (!_explorerInitialized) return;
         int active = ExplorerOperationQueue.Shared.ActiveCount;
-        QueueLabel.Text = active > 0 ? $"Queue ({active})" : "Queue";
+        QueueLabel.Text = active > 0 ? active.ToString() : "";
+        QueueLabel.Visibility = active > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void SetClipboard(List<ExplorerEntry> items, bool cut)
@@ -381,6 +422,7 @@ public sealed partial class MainWindow
         if (items.Count == 0) return;
         _clipboardPaths.Clear();
         _clipboardPaths.AddRange(items.Select(i => i.Path));
+        foreach (var item in items) RememberFile(_fileHistory, item.Path);
         _clipboardCut = cut;
         ExplorerGlobalStatus.Text = $"{(cut ? "Cut" : "Copied")} {items.Count:N0} {(items.Count == 1 ? "item" : "items")} to clipboard.";
         UpdateToolbarState();
@@ -414,7 +456,7 @@ public sealed partial class MainWindow
 
     private async Task TransferFilesAsync(List<string> sources, string destFolder, bool move)
     {
-        var planned = new List<(string Source, string Dest)>();
+        var planned = new List<(string Source, string Dest, bool Replace)>();
         ConflictResolution? applyAll = null;
 
         foreach (var src in sources)
@@ -432,13 +474,14 @@ public sealed partial class MainWindow
             }
             else if (File.Exists(candidate) || Directory.Exists(candidate))
             {
-                if (applyAll.HasValue)
+                bool allowReplace = File.Exists(src) && File.Exists(candidate);
+                if (applyAll.HasValue && (allowReplace || applyAll != ConflictResolution.Replace))
                 {
                     resolution = applyAll.Value;
                 }
                 else
                 {
-                    var choice = await ExplorerDialogs.ResolveConflictAsync(FilesPage.XamlRoot, baseName, destFolder);
+                    var choice = await ExplorerDialogs.ResolveConflictAsync(FilesPage.XamlRoot, baseName, destFolder, allowReplace);
                     if (choice == null) continue;
                     resolution = choice.Value.Resolution;
                     if (choice.Value.ApplyToAll) applyAll = resolution;
@@ -448,7 +491,7 @@ public sealed partial class MainWindow
             if (resolution == ConflictResolution.Skip) continue;
             string? resolved = FileTransferHelper.ResolveDestinationPath(src, destFolder, resolution);
             if (!string.IsNullOrEmpty(resolved))
-                planned.Add((src, resolved));
+                planned.Add((src, resolved, resolution == ConflictResolution.Replace));
         }
 
         if (planned.Count == 0) return;
@@ -457,35 +500,32 @@ public sealed partial class MainWindow
         ExplorerOperationQueue.Shared.Enqueue(opLabel, planned.Count, job =>
         {
             var completed = new List<(string Source, string Dest)>();
-            foreach (var (src, dst) in planned)
+            try
             {
-                job.WaitIfPaused();
-                job.Detail = $"{Path.GetFileName(src)} → {Path.GetFileName(destFolder)}";
-                if (move)
+                foreach (var (src, dst, replace) in planned)
                 {
-                    FileTransferHelper.MoveRaw(src, dst);
-                    ExplorerStateStore.Shared.MoveMeta(src, dst);
+                    job.Detail = $"{Path.GetFileName(src)} → {Path.GetFileName(destFolder)}";
+                    ExplorerTransfer.Run(src, dst, move, replace, job);
+                    if (move) ExplorerStateStore.Shared.MoveMeta(src, dst);
+                    if (!replace && (move || File.Exists(dst))) completed.Add((src, dst));
+                    job.Done++;
+                    ExplorerOperationQueue.Shared.NotifyProgress();
                 }
-                else
-                {
-                    FileTransferHelper.CopyRaw(src, dst);
-                }
-                completed.Add((src, dst));
-                job.Done++;
-                ExplorerOperationQueue.Shared.NotifyProgress();
             }
-
-            if (completed.Count > 0)
+            finally
             {
-                if (move)
-                    ExplorerUndoManager.Shared.Record(new MovePairsOp(completed, new List<string>(), $"Move {completed.Count} item(s)"));
-                else
-                    ExplorerUndoManager.Shared.Record(new CopyPairsOp(completed, $"Copy {completed.Count} item(s)"));
+                if (completed.Count > 0)
+                {
+                    if (move)
+                        ExplorerUndoManager.Shared.Record(new MovePairsOp(completed, new List<string>(), $"Move {completed.Count} item(s)"));
+                    else
+                        ExplorerUndoManager.Shared.Record(new CopyPairsOp(completed, $"Copy {completed.Count} file(s)"));
+                }
             }
 
             DispatcherQueue.TryEnqueue(async () =>
             {
-                foreach (var p in _panes) await p.RefreshAsync();
+                foreach (var p in _panes.ToArray()) await p.RefreshAsync();
                 ExplorerGlobalStatus.Text = $"Completed: {opLabel}";
             });
             return Task.CompletedTask;
@@ -569,6 +609,7 @@ public sealed partial class MainWindow
 
                 if (!string.IsNullOrEmpty(job.Detail))
                     stack.Children.Add(Text(job.Detail, true, 11));
+                if (job.Speed.Length > 0) stack.Children.Add(Text(job.Speed, false, 12));
                 stack.Children.Add(new ProgressBar { Maximum = job.Total, Value = job.Done, Height = 5 });
                 card.Child = stack;
                 listPanel.Children.Add(card);
@@ -690,9 +731,57 @@ public sealed partial class MainWindow
             FilterTagBox.SelectedItem = q.Tag;
     }
 
-    private async Task RunGlobalSearchAsync(ExplorerSearchQuery? overrideQuery = null)
+    private CancellationTokenSource? _autoSearch;
+
+    private void WarmFileIndex() => _ = Task.Run(() =>
+    {
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            if (_lifetime.IsCancellationRequested) return;
+            if (drive.DriveType is DriveType.Fixed or DriveType.Removable && drive.IsReady)
+                ExplorerNameIndex.For(drive.Name);
+        }
+    });
+
+    private void SearchScope_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (GlobalSearchBox == null) return;
+        GlobalSearchBox.PlaceholderText = SearchScopeBox.SelectedIndex switch
+        {
+            0 => "Search this folder", 1 => "Search this drive", _ => "Search all drives"
+        };
+    }
+
+    private async void GlobalSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_explorerInitialized || _activePane == null || GlobalSearchBox.FocusState == FocusState.Unfocused) return;
+        _autoSearch?.Cancel();
+        _autoSearch?.Dispose();
+        if (_searchPane == _activePane) _globalSearchCts?.Cancel();
+        var text = GlobalSearchBox.Text.Trim();
+        if (text.Length < 2 || SearchContentToggle.IsChecked == true || SearchRegexToggle.IsChecked == true ||
+            text.Contains(':') || text.StartsWith("find ", StringComparison.OrdinalIgnoreCase) || text.StartsWith("show ", StringComparison.OrdinalIgnoreCase))
+        {
+            _activePane.ExitSearchMode();
+            return;
+        }
+        var pending = _autoSearch = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        var target = _activePane;
+        var location = target.CurrentLocation;
+        try
+        {
+            await Task.Delay(155, pending.Token);
+            if (pending == _autoSearch && !pending.IsCancellationRequested && target == _activePane && location == target.CurrentLocation)
+                await RunGlobalSearchAsync(null, false);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task RunGlobalSearchAsync(ExplorerSearchQuery? overrideQuery = null, bool save = true)
     {
         if (_activePane == null) return;
+        _autoSearch?.Cancel();
+        ExplorerGlobalStatus.Text = "";
         var query = overrideQuery ?? BuildCurrentSearchQuery();
         if (string.IsNullOrWhiteSpace(query.Text) &&
             query.Category == "Any" &&
@@ -706,13 +795,17 @@ public sealed partial class MainWindow
             return;
         }
 
+        if (_searchPane != _activePane && _globalSearchCts != null && !_globalSearchCts.IsCancellationRequested)
+            _searchPane?.ExitSearchMode();
         _globalSearchCts?.Cancel();
         _globalSearchCts?.Dispose();
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _globalSearchCts = cts;
 
-        ExplorerStateStore.Shared.AddSearchHistory(query);
+        if (save) ExplorerStateStore.Shared.AddSearchHistory(query);
+        bool completed = false;
         var targetPane = _activePane;
+        _searchPane = targetPane;
         string label = query.SummaryText;
         targetPane.ShowSearchResults(label, new List<ExplorerEntry>(), loading: true);
 
@@ -723,7 +816,7 @@ public sealed partial class MainWindow
                 targetPane.CurrentLocation,
                 batch => DispatcherQueue.TryEnqueue(() =>
                 {
-                    if (!cts.IsCancellationRequested && _globalSearchCts == cts)
+                    if (!completed && !cts.IsCancellationRequested && _globalSearchCts == cts)
                         targetPane.ShowSearchResults(label, batch, loading: true);
                 }),
                 cts.Token);
@@ -731,26 +824,31 @@ public sealed partial class MainWindow
             if (!cts.IsCancellationRequested && _globalSearchCts == cts)
             {
                 targetPane.ShowSearchResults(label, results, loading: false);
-                ExplorerGlobalStatus.Text = $"Search finished: {results.Count:N0} {(results.Count == 1 ? "match" : "matches")}";
+
             }
         }
         catch (OperationCanceledException) { }
-        catch (ArgumentException ex)
+        catch (Exception ex)
         {
-            ExplorerGlobalStatus.Text = $"Invalid search pattern: {ex.Message}";
+            if (cts.IsCancellationRequested || _globalSearchCts != cts) return;
+            ExplorerGlobalStatus.Text = $"Search failed: {ex.Message}";
             targetPane.ShowSearchResults(label, new List<ExplorerEntry>(), loading: false);
         }
+        finally { completed = true; }
     }
 
     private async Task RunVisualSearchAsync(string referencePath)
     {
         if (_activePane == null || string.IsNullOrEmpty(referencePath) || !File.Exists(referencePath)) return;
+        if (_searchPane != _activePane && _globalSearchCts != null && !_globalSearchCts.IsCancellationRequested)
+            _searchPane?.ExitSearchMode();
         _globalSearchCts?.Cancel();
         _globalSearchCts?.Dispose();
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _globalSearchCts = cts;
 
         var targetPane = _activePane;
+        _searchPane = targetPane;
         string scope = !string.IsNullOrEmpty(targetPane.CurrentLocation)
             ? targetPane.CurrentLocation
             : Path.GetDirectoryName(referencePath) ?? "";
@@ -767,11 +865,21 @@ public sealed partial class MainWindow
             }
         }
         catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            ExplorerGlobalStatus.Text = ex.Message;
+            targetPane.ExitSearchMode();
+        }
     }
 
     private void GlobalSearchBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter)
+        if (e.Key == VirtualKey.Down)
+        {
+            _activePane?.FocusFiles();
+            e.Handled = true;
+        }
+        else if (e.Key == VirtualKey.Enter)
         {
             _ = RunGlobalSearchAsync();
             e.Handled = true;
@@ -780,6 +888,7 @@ public sealed partial class MainWindow
         {
             GlobalSearchBox.Text = "";
             _activePane?.ExitSearchMode();
+            _activePane?.FocusFiles();
             e.Handled = true;
         }
     }
@@ -966,6 +1075,7 @@ public sealed partial class MainWindow
             }));
         }
 
+        items.InsertRange(0, FileTools());
         await ExplorerDialogs.ShowCommandPaletteAsync(FilesPage.XamlRoot, items);
     }
 
@@ -981,15 +1091,149 @@ public sealed partial class MainWindow
         }
     }
 
+    private const string ExplorerKeys = """
+        Tab / Shift+Tab    Move between controls
+        F6 / Shift+F6    Cycle panes     Ctrl+B    Sidebar
+        Ctrl+1 / 2 / 4    Change layout
+        Ctrl+T / W    New tab / close tab
+        Ctrl+Tab / Ctrl+Shift+Tab    Next / previous tab
+        Ctrl+L    Edit address
+        Alt+Left / Right / Up    Back / forward / parent
+        Ctrl+F    Search     ↓    Focus results
+        Esc    Leave search or clear selection
+        Ctrl+K    Tools     F5    Refresh
+        Ctrl+H    Show hidden items
+        Ctrl+D    Bookmark folder
+        Ctrl+Enter    Open folder in a new tab
+        Enter    Open     Space    Spotlight
+        ← / →    Browse previews     K    Play or pause
+        Shift+F10    Context menu     Alt+Enter    Properties
+        Ctrl+A    Select all     F2    Rename
+        Ctrl+C / X / V    Copy / cut / paste
+        Ctrl+Shift+C    Copy paths
+        Ctrl+Shift+N    New folder
+        Ctrl+Shift+T    Edit tags
+        Delete    Recycle     Shift+Delete    Permanent delete prompt
+        Ctrl+Z / Y    Undo / redo
+        """;
+
     private static bool IsCtrlDown() =>
         Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
             .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
     private void FilesPage_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (!IsCtrlDown() || _activePane == null) return;
+        if (_activePane == null || FilesPage.Visibility != Visibility.Visible || Spotlight.Visibility == Visibility.Visible) return;
+        static bool Down(VirtualKey key) => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key)
+            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+        var pane = _activePane;
+        bool ctrl = IsCtrlDown(), shift = Down(VirtualKey.Shift), alt = Down(VirtualKey.Menu);
+        bool editing = FocusManager.GetFocusedElement(FilesPage.XamlRoot) is TextBox or PasswordBox;
+        if (e.OriginalSource is DependencyObject origin)
+        {
+            bool inside = false;
+            for (var parent = origin; parent != null; parent = VisualTreeHelper.GetParent(parent))
+            {
+                if (parent is TextBox or PasswordBox) editing = true;
+                if (parent == FilesPage) { inside = true; break; }
+            }
+            if (!inside && !(ctrl && e.Key is VirtualKey.K or VirtualKey.F or VirtualKey.L) && e.Key is not (VirtualKey.F6 or VirtualKey.F1)) return;
+        }
+        if (ctrl && e.Key == VirtualKey.B && !editing)
+        {
+            if (PlacesPanel.Visibility == Visibility.Visible)
+                ExplorerSidebar.Children.OfType<Button>().FirstOrDefault()?.Focus(FocusState.Keyboard);
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == VirtualKey.F6)
+        {
+            int i = _panes.IndexOf(pane);
+            var next = _panes[(i + _panes.Count + (shift ? -1 : 1)) % _panes.Count];
+            SetActivePane(next);
+            next.FocusFiles();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == VirtualKey.F3 || ctrl && e.Key == VirtualKey.F)
+        {
+            GlobalSearchBox.Focus(FocusState.Keyboard);
+            GlobalSearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+        if (ctrl && e.Key == VirtualKey.L || alt && e.Key == VirtualKey.D)
+        {
+            pane.Go(VirtualKey.L);
+            e.Handled = true;
+            return;
+        }
+        if (ctrl && e.Key == VirtualKey.Tab)
+        {
+            pane.SwitchTab(shift ? -1 : 1);
+            e.Handled = true;
+            return;
+        }
+        if (editing && !(ctrl && e.Key is VirtualKey.K or VirtualKey.T or VirtualKey.W)) return;
+        if (alt && e.Key is VirtualKey.Left or VirtualKey.Right or VirtualKey.Up or VirtualKey.Enter)
+        {
+            pane.Go(e.Key);
+            e.Handled = true;
+            return;
+        }
+        if (!ctrl)
+        {
+            if (e.Key == VirtualKey.F5) _ = pane.RefreshAsync();
+            else if (e.Key == (VirtualKey)0x5D || shift && e.Key == VirtualKey.F10) pane.ShowKeyboardMenu();
+            else if (e.Key == VirtualKey.Escape) pane.Go(e.Key);
+            else if (shift && e.Key == VirtualKey.Delete) _ = pane.PermanentDeleteEntriesAsync(pane.SelectedEntries());
+            else if (e.Key == VirtualKey.F1) _ = Report("Keyboard shortcuts", ExplorerKeys);
+            else return;
+            e.Handled = true;
+            return;
+        }
+        if (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)
+            && _shortcuts.TryGetValue(e.Key.ToString(), out var title))
+        {
+            FileTools().FirstOrDefault(item => item.Title == title)?.Execute();
+            e.Handled = true;
+            return;
+        }
+        if (shift)
+        {
+            if (e.Key == VirtualKey.N) _ = pane.CreateNewFolderAsync();
+            else if (e.Key == VirtualKey.T) _ = pane.SetTagsAsync(pane.SelectedEntries());
+            else if (e.Key == VirtualKey.C)
+            {
+                var paths = pane.SelectedEntries();
+                if (paths.Count > 0)
+                {
+                    var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                    package.SetText(string.Join(Environment.NewLine, paths.Select(item => item.Path)));
+                    Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+                }
+            }
+            else return;
+            e.Handled = true;
+            return;
+        }
         switch (e.Key)
         {
+            case VirtualKey.A:
+            case VirtualKey.H:
+                pane.Go(e.Key);
+                e.Handled = true;
+                break;
+            case VirtualKey.Enter:
+                if (pane.SelectedEntries().FirstOrDefault() is { IsFolder: true } dir) pane.OpenNewTab(dir.Path);
+                e.Handled = true;
+                break;
+            case VirtualKey.Number1:
+            case VirtualKey.Number2:
+            case VirtualKey.Number4:
+                SetExplorerLayout((int)e.Key - (int)VirtualKey.Number0);
+                e.Handled = true;
+                break;
             case VirtualKey.K:
                 _ = OpenCommandPaletteAsync();
                 e.Handled = true;

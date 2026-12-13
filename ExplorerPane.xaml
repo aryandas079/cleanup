@@ -6,12 +6,19 @@
     PointerPressed="Pane_PointerPressed">
     <UserControl.Resources>
         <CollectionViewSource x:Name="GroupedSource" IsSourceGrouped="True" />
+        <Style TargetType="ScrollBar">
+            <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
+        <DataTemplate x:Key="TagDot" x:DataType="local:ExplorerTag">
+            <Ellipse Fill="{x:Bind MarkerBrush}" Width="9" Height="9" Margin="2,0" ToolTipService.ToolTip="{x:Bind Name}" AutomationProperties.Name="{x:Bind Name}"/>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="DotRow"><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
     </UserControl.Resources>
     <Border x:Name="PaneSurface"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1.5"
-            CornerRadius="12"
+            CornerRadius="9"
             Padding="0">
         <Grid>
             <Grid.RowDefinitions>
@@ -89,9 +96,14 @@
                     </Grid>
                 </Border>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                    <TextBox x:Name="SearchBox" Width="135" PlaceholderText="Filter…" TextChanged="SearchBox_TextChanged" VerticalAlignment="Center" FontSize="12" />
-                    <ComboBox x:Name="GroupBox" SelectedIndex="0" SelectionChanged="GroupBox_SelectionChanged" ToolTipService.ToolTip="Smart group by" FontSize="12" MinWidth="95">
+                <Button Grid.Column="2" x:Name="PaneOptions" Background="Transparent" BorderThickness="0" Padding="8,6"
+                        AutomationProperties.Name="Folder options" ToolTipService.ToolTip="Folder options">
+                    <FontIcon Glyph="&#xE712;" FontSize="14" />
+                    <Button.Flyout>
+                        <Flyout>
+                            <StackPanel Spacing="10">
+                    <TextBox x:Name="SearchBox" Width="210" PlaceholderText="Filter these items" TextChanged="SearchBox_TextChanged" VerticalAlignment="Center" FontSize="12" />
+                    <ComboBox x:Name="GroupBox" SelectedIndex="0" SelectionChanged="GroupBox_SelectionChanged" Header="Group by" FontSize="12" MinWidth="95">
                         <x:String>No group</x:String>
                         <x:String>By category</x:String>
                         <x:String>By color</x:String>
@@ -100,9 +112,13 @@
                         <x:String>By date</x:String>
                     </ComboBox>
                     <ToggleButton x:Name="HiddenToggle" Click="Hidden_Click" Padding="7,6" ToolTipService.ToolTip="Show hidden items">
-                        <FontIcon Glyph="&#xED1A;" FontSize="12" />
+                        <TextBlock Text="Hidden items" />
                     </ToggleButton>
-                </StackPanel>
+
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
             </Grid>
 
             <!-- Column header + loading bar -->
@@ -126,9 +142,11 @@
             <!-- Main virtualized list or This PC drives -->
             <Grid Grid.Row="3">
                 <ListView x:Name="ItemsList" SelectionMode="Extended" Padding="4"
+                          ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                          ScrollViewer.HorizontalScrollBarVisibility="Hidden"
                           SelectionChanged="ItemsList_SelectionChanged"
                           DoubleTapped="ItemsList_DoubleTapped"
-                          KeyDown="ItemsList_KeyDown"
+                          PreviewKeyDown="ItemsList_KeyDown"
                           ContextRequested="ItemsList_ContextRequested">
                     <ListView.GroupStyle>
                         <GroupStyle>
@@ -159,17 +177,15 @@
                                     <ColumnDefinition Width="80" />
                                 </Grid.ColumnDefinitions>
                                 <Grid>
-                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="15" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center" />
+                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="15" Foreground="{x:Bind IconBrush}" VerticalAlignment="Center" />
                                     <Ellipse Width="8" Height="8" Fill="{x:Bind ColorDotBrush}" Visibility="{x:Bind ColorVisibility}"
                                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,1,1" />
                                 </Grid>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="Medium" FontSize="13" />
-                                    <Border Visibility="{x:Bind TagsVisibility}" Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
-                                        <TextBlock Text="{x:Bind TagsText}" FontSize="10" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                    </Border>
-                                </StackPanel>
+                                <Grid Grid.Column="1" VerticalAlignment="Center" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="13" ToolTipService.ToolTip="{x:Bind Path}" />
+                                    <ItemsControl Grid.Column="1" Visibility="{x:Bind TagsVisibility}" ItemsSource="{x:Bind Markers}" ItemTemplate="{StaticResource TagDot}" ItemsPanel="{StaticResource DotRow}" ToolTipService.ToolTip="{x:Bind TagsText}" MaxWidth="90"/>
+                                </Grid>
                                 <TextBlock Grid.Column="2" Text="{x:Bind ModifiedText}" VerticalAlignment="Center" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Grid.Column="3" Text="{x:Bind TypeLabel}" VerticalAlignment="Center" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Grid.Column="4" Text="{x:Bind SizeText}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -178,7 +194,26 @@
                     </ListView.ItemTemplate>
                 </ListView>
 
-                <ScrollViewer x:Name="DrivesScroll" Visibility="Collapsed" Padding="14">
+                <GridView x:Name="TileList" SelectionMode="Extended" Padding="6" Visibility="Collapsed"
+                          ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                          ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                          SelectionChanged="ItemsList_SelectionChanged" DoubleTapped="ItemsList_DoubleTapped"
+                          PreviewKeyDown="ItemsList_KeyDown" ContextRequested="ItemsList_ContextRequested">
+                    <GridView.ItemTemplate>
+                        <DataTemplate x:DataType="local:ExplorerEntry">
+                            <StackPanel Width="115" Padding="4,8" Spacing="6">
+                                <Grid Height="78">
+                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="34" Foreground="{x:Bind IconBrush}" />
+                                    <Image DataContextChanged="Thumbnail_Changed" Stretch="Uniform" />
+                                    <ItemsControl VerticalAlignment="Bottom" HorizontalAlignment="Right" Visibility="{x:Bind TagsVisibility}" ItemsSource="{x:Bind Markers}" ItemTemplate="{StaticResource TagDot}" ItemsPanel="{StaticResource DotRow}" ToolTipService.ToolTip="{x:Bind TagsText}"/>
+                                </Grid>
+                                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="12" ToolTipService.ToolTip="{x:Bind Name}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+                <ScrollViewer x:Name="DrivesScroll" Visibility="Collapsed" Padding="14"
+                              VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden">
                     <StackPanel x:Name="DrivesPanel" Spacing="8" />
                 </ScrollViewer>
 
