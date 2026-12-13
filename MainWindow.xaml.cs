@@ -1,0 +1,87 @@
+using System;
+using System.IO;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Windows.UI.ViewManagement;
+using Microsoft.UI;
+using Microsoft.UI.Xaml.Media;
+using Windows.UI;
+
+namespace CleanApp;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly UISettings _uiSettings = new();
+    private readonly MinimumWindowSize _minimumWindowSize;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        InitializeStorage();
+        _minimumWindowSize = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "cleanup.ico"));
+        Navigation.SelectedItem = Navigation.MenuItems[0];
+        ApplyAccent();
+        _uiSettings.ColorValuesChanged += OnColorsChanged;
+        Closed += (_, _) =>
+        {
+            _uiSettings.ColorValuesChanged -= OnColorsChanged;
+            _minimumWindowSize.Remove();
+            _lifetime.Cancel();
+        };
+    }
+
+    private void OnColorsChanged(UISettings sender, object args)
+    {
+        DispatcherQueue.TryEnqueue(ApplyAccent);
+    }
+
+    private void ApplyAccent()
+    {
+        var accent = _uiSettings.GetColorValue(UIColorType.Accent);
+        var background = _uiSettings.GetColorValue(UIColorType.Background);
+        Color Tint(double strength) => Color.FromArgb(255,
+            (byte)(background.R + (accent.R - background.R) * strength),
+            (byte)(background.G + (accent.G - background.G) * strength),
+            (byte)(background.B + (accent.B - background.B) * strength));
+        var chrome = Tint(0.10);
+        var foreground = (chrome.R * 299 + chrome.G * 587 + chrome.B * 114) / 1000 >= 150
+            ? Colors.Black : Colors.White;
+        Navigation.Background = new SolidColorBrush(chrome);
+        PageBackground.Background = new SolidColorBrush(Tint(0.04));
+        var titleBar = AppWindow.TitleBar;
+        titleBar.BackgroundColor = chrome;
+        titleBar.ForegroundColor = foreground;
+        titleBar.ButtonBackgroundColor = chrome;
+        titleBar.ButtonForegroundColor = foreground;
+    }
+
+    private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        if (args.SelectedItem is NavigationViewItem item && item.Tag is string section)
+        {
+            PageTitle.Text = section;
+            Dashboard.Visibility = section == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
+            StoragePage.Visibility = section == "Storage" ? Visibility.Visible : Visibility.Collapsed;
+            if (section == "Storage") ShowStorage();
+            else _storageScan?.Cancel();
+            PageScroll.ChangeView(null, 0, null, true);
+            if (section != "Dashboard") _scan?.Cancel();
+            sender.IsPaneOpen = false;
+        }
+    }
+
+    private void OpenSection_Click(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { Tag: string section }) return;
+        foreach (var entry in Navigation.MenuItems)
+        {
+            if (entry is NavigationViewItem item && item.Tag is string tag && tag == section)
+            {
+                Navigation.SelectedItem = item;
+                break;
+            }
+        }
+    }
+
+}

@@ -1,0 +1,75 @@
+<Window x:Class="CleanApp.CleanupWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CleanApp" Title="cleanup • Directory review">
+    <Grid x:Name="Surface" Padding="26,22,26,16" RowSpacing="14" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Spacing="5">
+            <TextBlock Text="Cleanup review" Style="{ThemeResource TitleTextBlockStyle}"/>
+            <TextBlock x:Name="Location" IsTextSelectionEnabled="True" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+        </StackPanel>
+        <Grid Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="Search" PlaceholderText="Search names and paths" AutomationProperties.Name="Search names and paths" />
+            <ComboBox Grid.Column="1" x:Name="Category" MinWidth="185" AutomationProperties.Name="Category" />
+        </Grid>
+        <StackPanel Grid.Row="2" Spacing="6">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="Summary" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Button x:Name="DeleteAll" Grid.Column="1" Click="DeleteAll_Click" IsEnabled="False">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE74D;" FontSize="14"/>
+                        <TextBlock x:Name="DeleteLabel" Text="Delete all"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <ProgressBar x:Name="Busy" Visibility="Collapsed"/>
+        </StackPanel>
+        <Border Grid.Row="3" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10">
+            <Grid>
+                <ListView x:Name="Candidates" SelectionMode="None" IsItemClickEnabled="True" ItemClick="Candidate_Click" AutomationProperties.Name="Cleanup candidates" Padding="4">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="12,9"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:CleanupItem">
+                            <Grid ColumnSpacing="14" Background="Transparent" ContextRequested="Candidate_ContextRequested">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{x:Bind Description}" FontSize="13" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{x:Bind Path}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{x:Bind Size}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                <Button Grid.Column="2" Content="Cleanup" Click="Cleanup_Click" VerticalAlignment="Center"
+                                        AutomationProperties.HelpText="{x:Bind Path}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <TextBlock x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Grid>
+        </Border>
+        <TextBlock Grid.Row="4" x:Name="Notice" Text="Review each file carefully. Confirmed deletions bypass the Recycle Bin." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
+    </Grid>
+</Window>
