@@ -1,4 +1,4 @@
-param([string]$Output = 'bin\ExplorerTest', [switch]$Keyboard)
+param([string]$Output = 'bin\ExplorerTest', [switch]$Keyboard, [switch]$Health)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $folder = (Resolve-Path $Output).Path
@@ -25,6 +25,40 @@ try {
         }
         throw "Missing $name"
     }
+    if ($Health) {
+        $page = Find-ExplorerControl 'System Health' NameProperty
+        $page.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        $battery = Find-ExplorerControl HealthBatteryButton
+        for ($attempt=0; $attempt -lt 60; $attempt++) {
+            Start-Sleep -Milliseconds 300
+            if ($battery.Current.Name -match '%|No battery') { break }
+        }
+        if ($battery.Current.Name -notmatch '%|No battery') { throw 'Battery reading missing' }
+        foreach ($section in 'Thermal','Ssd','Power','Crash','Hardware','Driver','Integrity') {
+            $button = Find-ExplorerControl "Health${section}Button"
+            for ($attempt=0; $attempt -lt 50; $attempt++) {
+                $summary = if ($section -in 'Thermal','Ssd') { $button.Current.Name } else { $button.Current.HelpText }
+                if ($summary -and !$summary.EndsWith([char]0x2026)) { break }
+                Start-Sleep -Milliseconds 300
+            }
+            if (!$summary -or $summary.EndsWith([char]0x2026)) { throw "$section never loaded" }
+            Write-Output "$section $summary"
+            if ($section -notin 'Thermal','Ssd') {
+                $invoke = $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+                $invoke.Invoke()
+                Start-Sleep -Milliseconds 250
+                $invoke.Invoke()
+            }
+        }
+        Write-Output $battery.Current.Name
+        $battery.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        foreach ($id in 'CurrentCharge','DesignCapacity','BatteryHealth','Voltage') {
+            $field = (Find-ExplorerControl "BatteryValue$id").Current
+            if (!$field.Name -or $field.BoundingRectangle.Width -lt 40) { throw "Missing or clipped battery value $id" }
+            Write-Output "$id $($field.Name)"
+        }
+        return
+    }
     $files = Find-ExplorerControl Files NameProperty
     $files.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     $tools = Find-ExplorerControl CommandPaletteButton
@@ -41,7 +75,11 @@ try {
         Add-Type -AssemblyName System.Windows.Forms
         Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class ExplorerWindowCheck { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }'
         function Send-ExplorerKey([string]$keys) {
-            if ([ExplorerWindowCheck]::GetForegroundWindow() -ne $process.MainWindowHandle) { throw 'Test window lost focus' }
+            if ($process.HasExited) { throw "App exited before $keys with $($process.ExitCode)" }
+            if ([ExplorerWindowCheck]::GetForegroundWindow() -ne $process.MainWindowHandle) {
+                Start-Sleep -Milliseconds 500
+            }
+            if ([ExplorerWindowCheck]::GetForegroundWindow() -ne $process.MainWindowHandle) { throw "Test window lost focus before $keys" }
             [Windows.Forms.SendKeys]::SendWait($keys)
             Start-Sleep -Milliseconds 300
         }
@@ -70,7 +108,11 @@ try {
         $null = Find-ExplorerControl 'Keyboard shortcuts' NameProperty
         Send-ExplorerKey '{ESC}'
         Send-ExplorerKey '%5'
+        if ((Find-ExplorerControl PageTitle).Current.Name -ne 'System Health') { throw 'Health navigation failed' }
+        Send-ExplorerKey '%6'
         if ((Find-ExplorerControl PageTitle).Current.Name -ne 'About') { throw 'About navigation failed' }
+        Send-ExplorerKey '^{PGUP}'
+        if ((Find-ExplorerControl PageTitle).Current.Name -ne 'System Health') { throw 'Health return failed' }
         Send-ExplorerKey '^{PGUP}'
         $search = Find-ExplorerControl GlobalSearchBox
         $search.SetFocus()

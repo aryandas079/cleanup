@@ -77,6 +77,7 @@ internal static class FileExplorerService
                     SmartCategory = ClassifySmartCategory(isDir, ext),
                     Glyph = GlyphFor(isDir, ext),
                     IconColorHex = IconColorFor(isDir, ext),
+                    IconPath = AtomIconCatalog.Resolve(isDir, name, fullPath),
                     IsHidden = hidden,
                     CustomColorHex = meta?.ColorHex,
                     Tags = meta?.Tags.ToList() ?? new List<string>()

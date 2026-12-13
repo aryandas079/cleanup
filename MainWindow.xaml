@@ -17,6 +17,7 @@
             <NavigationViewItem Content="Memory" Tag="Memory" Icon="Library" />
             <NavigationViewItem Content="Storage" Tag="Storage" Icon="Folder" />
             <NavigationViewItem Content="Files" Tag="Files"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xEC50;" /></NavigationViewItem.Icon></NavigationViewItem>
+            <NavigationViewItem Content="System Health" Tag="Health"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE9D9;" /></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem Content="About" Tag="About"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE946;" /></NavigationViewItem.Icon></NavigationViewItem>
         </NavigationView.MenuItems>
         <Grid x:Name="PageBackground">
@@ -48,7 +49,15 @@
             </Grid.Resources>
             <ScrollViewer x:Name="PageScroll" XYFocusKeyboardNavigation="Enabled" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="32,28,32,32" Spacing="18">
-                    <TextBlock x:Name="PageTitle" ToolTipService.ToolTip="Keyboard shortcuts (F1)" Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
+                    <Grid>
+                        <TextBlock x:Name="PageTitle" ToolTipService.ToolTip="Keyboard shortcuts (F1)" Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
+                        <StackPanel x:Name="HealthActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                            <Button x:Name="HealthRefreshButton" Click="RefreshHealth_Click" ToolTipService.ToolTip="Refresh health readings (F5)" AutomationProperties.Name="Refresh health readings">
+                                <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                            </Button>
+                            <Button Content="Shortcuts  ·  F1" Click="HealthShortcuts_Click" />
+                        </StackPanel>
+                    </Grid>
                     <StackPanel x:Name="MemoryPage" Visibility="Collapsed" Spacing="16">
                         <Border Style="{StaticResource PanelStyle}" Padding="20,18">
                             <StackPanel Spacing="14">
@@ -275,6 +284,198 @@
                                         <Button Grid.Column="1" x:Name="ScanButton" Content="Scan" Click="Scan_Click" />
                                     </Grid>
                                     <StackPanel x:Name="FileResults" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel x:Name="HealthPage" Visibility="Collapsed" Spacing="10" SizeChanged="HealthPage_SizeChanged">
+                        <Grid x:Name="HealthOverview" ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.45*" />
+                                <ColumnDefinition x:Name="HealthRightColumn" Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border Style="{StaticResource PanelStyle}" Padding="4">
+                                <Button x:Name="HealthThermalButton" Style="{StaticResource SummaryButton}" Padding="14,10"
+                                        Click="ThermalCard_Click" VerticalAlignment="Stretch" AutomationProperties.HelpText="Processor, graphics, thermal zones and thread details">
+                                    <Grid ColumnSpacing="18">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock x:Name="HealthCpuLabel" Text="CPU load" FontSize="15" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="HealthCpuTempText" Text="—" FontSize="28" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="HealthThermalSubtitle" Text="Reading processor…" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="HealthCpuMetaText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Width="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                        <StackPanel Grid.Column="2" Spacing="4">
+                                            <Grid>
+                                                <TextBlock x:Name="HealthGpuLabel" Text="GPU temperature" FontSize="15" FontWeight="SemiBold" />
+                                                <FontIcon Glyph="&#xE76C;" FontSize="11" HorizontalAlignment="Right" />
+                                            </Grid>
+                                            <TextBlock x:Name="HealthGpuTempText" Text="—" FontSize="28" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="HealthGpuName" Text="Reading graphics…" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="HealthGpuMetaText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </Border>
+                            <Border x:Name="HealthRightColumnPanel" Grid.Column="1" Style="{StaticResource PanelStyle}" Padding="4">
+                                <Button x:Name="HealthBatteryButton" Style="{StaticResource SummaryButton}" Click="BatteryCard_Click"
+                                        Padding="14,10" VerticalAlignment="Stretch">
+                                    <StackPanel Spacing="6">
+                                        <Grid>
+                                            <TextBlock Text="Battery" FontSize="15" FontWeight="SemiBold" />
+                                            <TextBlock Text="Battery report" FontSize="13" HorizontalAlignment="Right" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Spacing="14">
+                                            <TextBlock x:Name="HealthBatteryPercent" Text="—" FontSize="28" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="HealthBatteryStatus" Text="Reading battery…" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <ProgressBar x:Name="HealthBatteryBar" Margin="0,2" Maximum="100" />
+                                        <TextBlock x:Name="HealthBatteryMeta" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Button>
+                            </Border>
+                        </Grid>
+                        <Border Style="{StaticResource PanelStyle}" Padding="4">
+                            <Button x:Name="HealthSsdButton" Style="{StaticResource SummaryButton}" Click="SsdCard_Click" Padding="14,8">
+                                <Grid ColumnSpacing="18">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Drives" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15" />
+                                    <Grid Grid.Column="1" x:Name="HealthSsdSummaryRows" ColumnSpacing="24" RowSpacing="8">
+                                        <TextBlock Text="Reading drives…" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Grid>
+                                    <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="11" />
+                                </Grid>
+                            </Button>
+                        </Border>
+                        <Border Style="{StaticResource PanelStyle}" Padding="5,3">
+                            <StackPanel>
+                                <Button Style="{StaticResource SummaryButton}" Padding="12,10" MinHeight="46" x:Name="HealthPowerButton"
+                                        AutomationProperties.Name="Power usage" AutomationProperties.HelpText="{Binding Text, ElementName=HealthPowerSummary}" Click="PowerSection_Click">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="20" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="18" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE945;" FontSize="17" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Power usage" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" x:Name="HealthPowerSummary" Text="Sampling active power draw…" FontSize="13" VerticalAlignment="Center"
+                                                   TextAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        <FontIcon Grid.Column="3" x:Name="HealthPowerArrow" Glyph="&#xE70D;" FontSize="11" />
+                                    </Grid>
+                                </Button>
+                                <StackPanel x:Name="HealthPowerPanel" Visibility="Collapsed" Spacing="10" Margin="9,10,9,6">
+                                    <Grid x:Name="HealthPowerMetricsGrid" ColumnSpacing="12" RowSpacing="8" />
+                                    <TextBlock Text="Top active processes (CPU &amp; working set)" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,4,0,0" />
+                                    <StackPanel x:Name="HealthPowerProcessRows" Spacing="2" />
+                                </StackPanel>
+                                <Border Height="1" Margin="12,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                <Button Style="{StaticResource SummaryButton}" Padding="12,10" MinHeight="46" x:Name="HealthCrashButton"
+                                        AutomationProperties.Name="Crash history" AutomationProperties.HelpText="{Binding Text, ElementName=HealthCrashSummary}" Click="CrashSection_Click">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="20" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="18" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7BA;" FontSize="17" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Crash history" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" x:Name="HealthCrashSummary" Text="Checking event logs and crash dumps…" FontSize="13" VerticalAlignment="Center"
+                                                   TextAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        <FontIcon Grid.Column="3" x:Name="HealthCrashArrow" Glyph="&#xE70D;" FontSize="11" />
+                                    </Grid>
+                                </Button>
+                                <StackPanel x:Name="HealthCrashPanel" Visibility="Collapsed" Spacing="4" Margin="9,10,9,6" />
+                                <Border Height="1" Margin="12,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                <Button Style="{StaticResource SummaryButton}" Padding="12,10" MinHeight="46" x:Name="HealthHardwareButton"
+                                        AutomationProperties.Name="Hardware" AutomationProperties.HelpText="{Binding Text, ElementName=HealthHardwareSummary}" Click="HardwareSection_Click">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="20" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="18" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7F4;" FontSize="17" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Hardware" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" x:Name="HealthHardwareSummary" Text="Loading system hardware inventory…" FontSize="13" VerticalAlignment="Center"
+                                                   TextAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        <FontIcon Grid.Column="3" x:Name="HealthHardwareArrow" Glyph="&#xE70D;" FontSize="11" />
+                                    </Grid>
+                                </Button>
+                                <StackPanel x:Name="HealthHardwarePanel" Visibility="Collapsed" Spacing="2" Margin="9,10,9,6" />
+                                <Border Height="1" Margin="12,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                <Button Style="{StaticResource SummaryButton}" Padding="12,10" MinHeight="46" x:Name="HealthDriverButton"
+                                        AutomationProperties.Name="Drivers" AutomationProperties.HelpText="{Binding Text, ElementName=HealthDriverSummary}" Click="DriverSection_Click">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="20" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="18" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE90F;" FontSize="17" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Drivers" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" x:Name="HealthDriverSummary" Text="Enumerating signed drivers…" FontSize="13" VerticalAlignment="Center"
+                                                   TextAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        <FontIcon Grid.Column="3" x:Name="HealthDriverArrow" Glyph="&#xE70D;" FontSize="11" />
+                                    </Grid>
+                                </Button>
+                                <StackPanel x:Name="HealthDriverContainer" Visibility="Collapsed" Spacing="10" Margin="9,10,9,6">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="HealthDriverSearch" PlaceholderText="Filter drivers by name, provider or class…" TextChanged="HealthDriverFilter_Changed" />
+                                        <ComboBox Grid.Column="1" x:Name="HealthDriverFilter" SelectedIndex="0" SelectionChanged="HealthDriverFilter_Changed">
+                                            <x:String>All drivers</x:String>
+                                            <x:String>Errors &amp; unverified</x:String>
+                                            <x:String>Display &amp; audio</x:String>
+                                            <x:String>Network &amp; storage</x:String>
+                                        </ComboBox>
+                                    </Grid>
+                                    <StackPanel x:Name="HealthDriverPanel" Spacing="2" />
+                                </StackPanel>
+                                <Border Height="1" Margin="12,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                <Button Style="{StaticResource SummaryButton}" Padding="12,10" MinHeight="46" x:Name="HealthIntegrityButton"
+                                        AutomationProperties.Name="Windows checks" AutomationProperties.HelpText="{Binding Text, ElementName=HealthIntegritySummary}" Click="IntegritySection_Click">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="20" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="18" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xEA18;" FontSize="17" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Windows checks" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" x:Name="HealthIntegritySummary" Text="Checking Windows security &amp; servicing state…" FontSize="13" VerticalAlignment="Center"
+                                                   TextAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        <FontIcon Grid.Column="3" x:Name="HealthIntegrityArrow" Glyph="&#xE70D;" FontSize="11" />
+                                    </Grid>
+                                </Button>
+                                <StackPanel x:Name="HealthIntegrityContainer" Visibility="Collapsed" Spacing="10" Margin="9,10,9,6">
+                                    <StackPanel x:Name="HealthIntegrityRows" Spacing="4" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                        <Button x:Name="HealthSfcButton" Content="Run SFC Verify (/verifyonly)" Click="RunSfc_Click" />
+                                        <Button x:Name="HealthDismButton" Content="Run DISM CheckHealth" Click="RunDism_Click" />
+                                    </StackPanel>
+                                    <TextBox x:Name="HealthIntegrityOutput" Visibility="Collapsed" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" MaxHeight="220" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>

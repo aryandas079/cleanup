@@ -22,15 +22,21 @@ public sealed class ExplorerEntry
     public required string SmartCategory { get; init; }
     public required string Glyph { get; init; }
     public string? IconColorHex { get; init; }
+    public string IconPath { get; init; } = "";
     public required bool IsHidden { get; init; }
     public string? CustomColorHex { get; init; }
     public List<string> Tags { get; init; } = new();
 
     public IReadOnlyList<ExplorerTag> Markers => Tags.Count == 0 ? Array.Empty<ExplorerTag>() : Tags.Select(name => new ExplorerTag(name)).ToArray();
+    public string Extension => IsFolder ? "" : System.IO.Path.GetExtension(Name).ToLowerInvariant();
+    public Visibility FolderIconVisibility => IsFolder ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility FileIconVisibility => IsFolder ? Visibility.Collapsed : Visibility.Visible;
     public string SizeText => IsFolder ? "" : SystemData.Size(Bytes);
     public string ModifiedText => ModifiedUtc == default ? "" : ModifiedUtc.ToLocalTime().ToString("yyyy-MM-dd  HH:mm");
     public double ItemOpacity => IsHidden ? 0.62 : 1.0;
 
+    public ImageSource IconImage => AtomIconCatalog.GetImageSource(
+        string.IsNullOrEmpty(IconPath) ? AtomIconCatalog.DefaultFolderIcon : IconPath);
     public Brush IconBrush => string.IsNullOrEmpty(IconColorHex)
         ? (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"]
         : ExplorerColorPalette.BrushFromHex(IconColorHex);

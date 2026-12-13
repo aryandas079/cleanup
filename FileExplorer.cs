@@ -277,12 +277,26 @@ public sealed partial class MainWindow
             ExplorerSidebar.Children.Add(header);
         }
 
-        void AddNavItem(string label, string glyph, string target, Action? onRemove = null)
+        void AddNavItem(string label, string iconPath, string target, Action? onRemove = null, string? fontGlyph = null)
         {
             var grid = Columns(18, -1, onRemove != null ? 24 : 0);
             grid.ColumnSpacing = 8;
-            var icon = Icon(glyph, 14);
-            icon.VerticalAlignment = VerticalAlignment.Center;
+            FrameworkElement icon = fontGlyph != null
+                ? new FontIcon
+                {
+                    Glyph = fontGlyph,
+                    FontSize = 14,
+                    Foreground = Brush("AccentTextFillColorPrimaryBrush"),
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+                : new Image
+                {
+                    Source = AtomIconCatalog.GetImageSource(iconPath),
+                    Width = 16,
+                    Height = 16,
+                    Stretch = Stretch.Uniform,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
             var text = Text(label, false, 12);
 
             if (onRemove != null)
@@ -311,7 +325,7 @@ public sealed partial class MainWindow
             ExplorerSidebar.Children.Add(btn);
         }
 
-        AddNavItem("This PC", "\uE7F8", "");
+        AddNavItem("This PC", AtomIconCatalog.HomeIcon, "");
 
         var bookmarks = ExplorerStateStore.Shared.GetBookmarks();
         if (bookmarks.Count > 0)
@@ -320,7 +334,9 @@ public sealed partial class MainWindow
             foreach (var bm in bookmarks)
             {
                 string path = bm.Path;
-                AddNavItem(bm.Name, "\uE735", path, () =>
+                string bmIcon = AtomIconCatalog.Resolve(true, bm.Name, path);
+                if (bmIcon == AtomIconCatalog.DefaultFolderIcon) bmIcon = AtomIconCatalog.BookmarkIcon;
+                AddNavItem(bm.Name, bmIcon, path, () =>
                 {
                     ExplorerStateStore.Shared.RemoveBookmark(path);
                     PopulateExplorerSidebar();
@@ -332,27 +348,30 @@ public sealed partial class MainWindow
         AddSectionHeader("Quick access");
         string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         if (Directory.Exists(downloads))
-            AddNavItem("Downloads", "\uE896", downloads);
+            AddNavItem("Downloads", AtomIconCatalog.Resolve(true, "Downloads", downloads), downloads);
 
-        (string Label, string Glyph, Environment.SpecialFolder Folder)[] quick =
+        (string Label, Environment.SpecialFolder Folder)[] quick =
         [
-            ("Desktop", "\uE8FC", Environment.SpecialFolder.Desktop),
-            ("Documents", "\uE8A5", Environment.SpecialFolder.MyDocuments),
-            ("Pictures", "\uE91B", Environment.SpecialFolder.MyPictures),
-            ("Videos", "\uE8B2", Environment.SpecialFolder.MyVideos),
-            ("Music", "\uE8D6", Environment.SpecialFolder.MyMusic),
-            ("User profile", "\uE77B", Environment.SpecialFolder.UserProfile)
+            ("Desktop", Environment.SpecialFolder.Desktop),
+            ("Documents", Environment.SpecialFolder.MyDocuments),
+            ("Pictures", Environment.SpecialFolder.MyPictures),
+            ("Videos", Environment.SpecialFolder.MyVideos),
+            ("Music", Environment.SpecialFolder.MyMusic),
+            ("User profile", Environment.SpecialFolder.UserProfile)
         ];
-        foreach (var (label, glyph, folder) in quick)
+        foreach (var (label, folder) in quick)
         {
             var path = Environment.GetFolderPath(folder);
             if (!string.IsNullOrEmpty(path) && Directory.Exists(path))
-                AddNavItem(label, glyph, path);
+            {
+                string iconKey = label == "User profile" ? "Users" : label;
+                AddNavItem(label, AtomIconCatalog.Resolve(true, iconKey, path), path);
+            }
         }
 
         AddSectionHeader("Drives");
         foreach (var drive in FileExplorerService.GetDrives())
-            AddNavItem(drive.Title, "\uEDA2", drive.Root);
+            AddNavItem(drive.Title, "", drive.Root, fontGlyph: "\uEDA2");
 
         AddSectionHeader("Tags");
         foreach (var tag in ExplorerStateStore.Shared.AllKnownTags())
@@ -1091,31 +1110,6 @@ public sealed partial class MainWindow
         }
     }
 
-    private const string ExplorerKeys = """
-        Tab / Shift+Tab    Move between controls
-        F6 / Shift+F6    Cycle panes     Ctrl+B    Sidebar
-        Ctrl+1 / 2 / 4    Change layout
-        Ctrl+T / W    New tab / close tab
-        Ctrl+Tab / Ctrl+Shift+Tab    Next / previous tab
-        Ctrl+L    Edit address
-        Alt+Left / Right / Up    Back / forward / parent
-        Ctrl+F    Search     ↓    Focus results
-        Esc    Leave search or clear selection
-        Ctrl+K    Tools     F5    Refresh
-        Ctrl+H    Show hidden items
-        Ctrl+D    Bookmark folder
-        Ctrl+Enter    Open folder in a new tab
-        Enter    Open     Space    Spotlight
-        ← / →    Browse previews     K    Play or pause
-        Shift+F10    Context menu     Alt+Enter    Properties
-        Ctrl+A    Select all     F2    Rename
-        Ctrl+C / X / V    Copy / cut / paste
-        Ctrl+Shift+C    Copy paths
-        Ctrl+Shift+N    New folder
-        Ctrl+Shift+T    Edit tags
-        Delete    Recycle     Shift+Delete    Permanent delete prompt
-        Ctrl+Z / Y    Undo / redo
-        """;
 
     private static bool IsCtrlDown() =>
         Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
@@ -1187,7 +1181,7 @@ public sealed partial class MainWindow
             else if (e.Key == (VirtualKey)0x5D || shift && e.Key == VirtualKey.F10) pane.ShowKeyboardMenu();
             else if (e.Key == VirtualKey.Escape) pane.Go(e.Key);
             else if (shift && e.Key == VirtualKey.Delete) _ = pane.PermanentDeleteEntriesAsync(pane.SelectedEntries());
-            else if (e.Key == VirtualKey.F1) _ = Report("Keyboard shortcuts", ExplorerKeys);
+            else if (e.Key == VirtualKey.F1) _ = ShowKeyboardHelp(true);
             else return;
             e.Handled = true;
             return;

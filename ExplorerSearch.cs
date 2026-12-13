@@ -214,6 +214,7 @@ internal static class ExplorerSearchEngine
                         IsHidden = (attrs & (FileAttributes.Hidden | FileAttributes.System)) != 0,
                         Glyph = FileExplorerService.GlyphFor(folder, ext),
                         IconColorHex = FileExplorerService.IconColorFor(folder, ext),
+                        IconPath = AtomIconCatalog.Resolve(folder, name, path),
                         CustomColorHex = meta?.ColorHex, Tags = meta?.Tags.ToList() ?? []
                     });
                     long now = Environment.TickCount64, due = Volatile.Read(ref nextReport);
@@ -332,6 +333,7 @@ internal static class ExplorerSearchEngine
                                     SmartCategory = category,
                                     Glyph = FileExplorerService.GlyphFor(isDir, ext),
                                     IconColorHex = FileExplorerService.IconColorFor(isDir, ext),
+                                    IconPath = AtomIconCatalog.Resolve(isDir, name, fullPath),
                                     IsHidden = (e.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0,
                                     CustomColorHex = meta?.ColorHex,
                                     Tags = meta?.Tags.ToList() ?? new List<string>()
@@ -433,6 +435,7 @@ internal static class ExplorerSearchEngine
                     SmartCategory = "Images",
                     Glyph = "\uE91B",
                     IconColorHex = FileExplorerService.IconColorFor(false, fi.Extension),
+                    IconPath = AtomIconCatalog.Resolve(false, fi.Name, file),
                     IsHidden = (fi.Attributes & FileAttributes.Hidden) != 0,
                     CustomColorHex = meta?.ColorHex,
                     Tags = tags

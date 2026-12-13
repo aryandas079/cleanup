@@ -1,6 +1,7 @@
 using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Windows.UI.ViewManagement;
 using Microsoft.UI;
 using Microsoft.UI.Xaml.Media;
@@ -19,6 +20,11 @@ public sealed partial class MainWindow : Window
         InitializeStorage();
         _minimumWindowSize = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
         Navigation.SelectedItem = Navigation.MenuItems[0];
+        Navigation.Loaded += (_, _) =>
+        {
+            if (FocusManager.GetFocusedElement(Navigation.XamlRoot) == null)
+                Navigation.Focus(FocusState.Programmatic);
+        };
         ApplyAccent();
         _uiSettings.ColorValuesChanged += OnColorsChanged;
         Closed += (_, _) =>
@@ -58,17 +64,21 @@ public sealed partial class MainWindow : Window
     {
         if (args.SelectedItem is NavigationViewItem item && item.Tag is string section)
         {
-            PageTitle.Text = section;
+            PageTitle.Text = section == "Health" ? "System Health" : section;
             bool isFiles = section == "Files";
             PageScroll.Visibility = isFiles ? Visibility.Collapsed : Visibility.Visible;
             FilesPage.Visibility = isFiles ? Visibility.Visible : Visibility.Collapsed;
             Dashboard.Visibility = section == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
             MemoryPage.Visibility = section == "Memory" ? Visibility.Visible : Visibility.Collapsed;
             StoragePage.Visibility = section == "Storage" ? Visibility.Visible : Visibility.Collapsed;
+            HealthPage.Visibility = section == "Health" ? Visibility.Visible : Visibility.Collapsed;
+            HealthActions.Visibility = HealthPage.Visibility;
             if (section == "Memory") ShowMemory();
             else StopMemory();
             if (section == "Storage") ShowStorage();
             else _storageScan?.Cancel();
+            if (section == "Health") ShowHealth();
+            else StopHealth();
             if (isFiles) InitializeExplorer();
             else CloseSpotlight();
             PageScroll.ChangeView(null, 0, null, true);

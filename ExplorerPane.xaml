@@ -126,7 +126,7 @@
                 <ProgressBar x:Name="LoadingBar" Visibility="Collapsed" VerticalAlignment="Top" />
                 <Grid x:Name="ColumnHeader" Padding="14,7,14,6" ColumnSpacing="10" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="26" />
+                        <ColumnDefinition Width="32" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="125" />
                         <ColumnDefinition Width="110" />
@@ -163,21 +163,22 @@
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                             <Setter Property="Padding" Value="10,5" />
                             <Setter Property="CornerRadius" Value="6" />
-                            <Setter Property="MinHeight" Value="34" />
+                            <Setter Property="MinHeight" Value="40" />
                         </Style>
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="local:ExplorerEntry">
                             <Grid ColumnSpacing="10" Background="Transparent" Opacity="{x:Bind ItemOpacity}">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="26" />
+                                    <ColumnDefinition Width="32" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="125" />
                                     <ColumnDefinition Width="110" />
                                     <ColumnDefinition Width="80" />
                                 </Grid.ColumnDefinitions>
                                 <Grid>
-                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="15" Foreground="{x:Bind IconBrush}" VerticalAlignment="Center" />
+                                    <Image Source="{x:Bind IconImage}" Visibility="{x:Bind FolderIconVisibility}" Width="22" Height="22" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                    <local:FileDocumentIcon Extension="{x:Bind Extension}" Visibility="{x:Bind FileIconVisibility}" Width="26" Height="30" VerticalAlignment="Center" HorizontalAlignment="Center" />
                                     <Ellipse Width="8" Height="8" Fill="{x:Bind ColorDotBrush}" Visibility="{x:Bind ColorVisibility}"
                                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,1,1" />
                                 </Grid>
@@ -203,8 +204,10 @@
                         <DataTemplate x:DataType="local:ExplorerEntry">
                             <StackPanel Width="115" Padding="4,8" Spacing="6">
                                 <Grid Height="78">
-                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="34" Foreground="{x:Bind IconBrush}" />
-                                    <Image DataContextChanged="Thumbnail_Changed" Stretch="Uniform" />
+                                    <Image Source="{x:Bind IconImage}" Visibility="{x:Bind FolderIconVisibility}" Width="46" Height="46" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                    <local:FileDocumentIcon Extension="{x:Bind Extension}" Visibility="{x:Bind FileIconVisibility}" Width="46" Height="54" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                    <Ellipse Width="10" Height="10" Fill="{x:Bind ColorDotBrush}" Visibility="{x:Bind ColorVisibility}"
+                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" />
                                     <ItemsControl VerticalAlignment="Bottom" HorizontalAlignment="Right" Visibility="{x:Bind TagsVisibility}" ItemsSource="{x:Bind Markers}" ItemTemplate="{StaticResource TagDot}" ItemsPanel="{StaticResource DotRow}" ToolTipService.ToolTip="{x:Bind TagsText}"/>
                                 </Grid>
                                 <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="12" ToolTipService.ToolTip="{x:Bind Name}" />
