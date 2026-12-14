@@ -13,7 +13,9 @@ namespace CleanApp;
 
 public sealed partial class MainWindow
 {
-    private bool _loadingSettingsUi;
+    // True while the window's XAML is being created: the Settings controls raise their changed events
+    // as their initial values are applied, which must not save settings or restyle a half-built window.
+    private bool _loadingSettingsUi = true;
 
     private void ApplySavedSettingsOnStartup()
     {

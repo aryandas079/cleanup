@@ -57,30 +57,30 @@
                 <StackPanel Margin="32,28,32,32" Spacing="18">
                     <Grid>
                         <TextBlock x:Name="PageTitle" ToolTipService.ToolTip="Keyboard shortcuts (F1)" Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
-                        <StackPanel x:Name="HealthActions" x:Load="False" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <StackPanel x:Name="HealthActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button x:Name="HealthRefreshButton" Click="RefreshHealth_Click" ToolTipService.ToolTip="Refresh health readings (F5)" AutomationProperties.Name="Refresh health readings">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
                             <Button Content="Shortcuts  ·  F1" Click="HealthShortcuts_Click" />
                         </StackPanel>
-                        <StackPanel x:Name="NetworkActions" x:Load="False" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <StackPanel x:Name="NetworkActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button Click="RefreshNetwork_Click" ToolTipService.ToolTip="Refresh network telemetry (F5)" AutomationProperties.Name="Refresh network telemetry">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
                         </StackPanel>
-                        <StackPanel x:Name="AppsActions" x:Load="False" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <StackPanel x:Name="AppsActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button Click="RefreshApps_Click" ToolTipService.ToolTip="Refresh applications inventory (F5)" AutomationProperties.Name="Refresh applications">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
                         </StackPanel>
-                        <StackPanel x:Name="AutomationActions" x:Load="False" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <StackPanel x:Name="AutomationActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button Content="+ New rule" Style="{ThemeResource AccentButtonStyle}" Click="NewAutomationRule_Click" />
                             <Button Click="RefreshAutomation_Click" ToolTipService.ToolTip="Run due checks (F5)" AutomationProperties.Name="Run due checks">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
                         </StackPanel>
                     </Grid>
-                    <StackPanel x:Name="MemoryPage" x:Load="False" Visibility="Collapsed" Spacing="16">
+                    <StackPanel x:Name="MemoryPage" Visibility="Collapsed" Spacing="16">
                         <Border Style="{StaticResource PanelStyle}" Padding="20,18">
                             <StackPanel Spacing="14">
                                 <Grid ColumnSpacing="16">
@@ -127,7 +127,7 @@
                             </Grid>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="StoragePage" x:Load="False" Visibility="Collapsed" Spacing="16">
+                    <StackPanel x:Name="StoragePage" Visibility="Collapsed" Spacing="16">
                         <Button x:Name="DiskPicker"
                                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -310,7 +310,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="HealthPage" x:Load="False" Visibility="Collapsed" Spacing="10" SizeChanged="HealthPage_SizeChanged">
+                    <StackPanel x:Name="HealthPage" Visibility="Collapsed" Spacing="10" SizeChanged="HealthPage_SizeChanged">
                         <Grid x:Name="HealthOverview" ColumnSpacing="10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.45*" />
@@ -502,7 +502,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="NetworkPage" x:Load="False" Visibility="Collapsed" Spacing="16" SizeChanged="NetworkPage_SizeChanged">
+                    <StackPanel x:Name="NetworkPage" Visibility="Collapsed" Spacing="16" SizeChanged="NetworkPage_SizeChanged">
                         <Grid RowSpacing="16" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -705,7 +705,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="ApplicationsPage" x:Load="False" Visibility="Collapsed" Spacing="16" SizeChanged="ApplicationsPage_SizeChanged">
+                    <StackPanel x:Name="ApplicationsPage" Visibility="Collapsed" Spacing="16" SizeChanged="ApplicationsPage_SizeChanged">
                         <Grid RowSpacing="16" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -894,7 +894,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="AutomationPage" x:Load="False" Visibility="Collapsed" Spacing="16" SizeChanged="AutomationPage_SizeChanged">
+                    <StackPanel x:Name="AutomationPage" Visibility="Collapsed" Spacing="16" SizeChanged="AutomationPage_SizeChanged">
                         <InfoBar x:Name="AutomationAlertBanner" IsOpen="False" Severity="Warning" IsClosable="True" />
                         <Grid RowSpacing="16" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
@@ -1028,7 +1028,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="AboutPage" x:Load="False" Visibility="Collapsed" Spacing="18">
+                    <StackPanel x:Name="AboutPage" Visibility="Collapsed" Spacing="18">
                         <Border Style="{StaticResource PanelStyle}" Padding="32,28">
                             <Grid ColumnSpacing="24" RowSpacing="18">
                                 <Grid.ColumnDefinitions>
@@ -1138,7 +1138,7 @@
                             </Grid>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="SettingsPage" x:Load="False" Visibility="Collapsed" Spacing="16">
+                    <StackPanel x:Name="SettingsPage" Visibility="Collapsed" Spacing="16">
                         <Border Style="{StaticResource PanelStyle}" Padding="20,18">
                             <StackPanel Spacing="10">
                                 <TextBlock Text="Appearance" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
@@ -1379,7 +1379,7 @@
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
-            <Grid x:Name="FilesPage" x:Load="False" Visibility="Collapsed" Margin="20,16,20,12" RowSpacing="6">
+            <Grid x:Name="FilesPage" Visibility="Collapsed" Margin="20,16,20,12" RowSpacing="6">
                 <Grid.Resources>
                     <Style TargetType="ScrollBar">
                         <Setter Property="Visibility" Value="Collapsed" />

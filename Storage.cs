@@ -78,7 +78,6 @@ public sealed partial class MainWindow
         var root = Path.GetPathRoot(targetPath);
         if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return;
 
-        EnsureSectionLoaded("Storage");
         _activeDisk = new DiskLocation(root)
         {
             Path = Directory.Exists(targetPath) ? Path.GetFullPath(targetPath) : root

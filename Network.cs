@@ -99,8 +99,10 @@ public sealed partial class MainWindow
         try
         {
             bool last24Hours = NetworkAppsRange.SelectedIndex == 1;
-            var usageTask = NetworkService.ReadUsageHistoryAsync();
-            var appsTask = NetworkService.ReadPerAppUsageAsync(last24Hours);
+            // Run on the thread pool: these readers resolve icon paths (disk/registry scans) after their awaits,
+            // which otherwise resumed on the UI thread and froze the window for seconds.
+            var usageTask = Task.Run(NetworkService.ReadUsageHistoryAsync);
+            var appsTask = Task.Run(() => NetworkService.ReadPerAppUsageAsync(last24Hours));
             await Task.WhenAll(usageTask, appsTask);
 
             if (token.IsCancellationRequested || _lifetime.IsCancellationRequested) return;

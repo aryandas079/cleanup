@@ -313,63 +313,124 @@ public sealed partial class MainWindow
         var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(MemoryPage.XamlRoot) as Button;
         var previous = focused?.Tag as MemoryConsumer;
         Button? restore = null;
-        MemoryProcessRows.Children.Clear();
         if (consumers.Count == 0)
         {
+            _memoryRows.Clear();
+            MemoryProcessRows.Children.Clear();
             if (previous != null) KeyboardFocus.Move(MemoryConsumersTab);
             MemoryProcessRows.Children.Add(Text("No active processes reported.", true));
             return;
         }
 
+        // Rows are kept per process name and updated in place on each refresh. Rebuilding
+        // 25 cards (each with a templated button) every tick stalled the UI thread.
+        var cards = new List<UIElement>(consumers.Count);
+        var current = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in consumers)
         {
-            var grid = Columns(38, -1, 0, 0);
-            grid.ColumnSpacing = 12;
-
-            var iconBadge = CreateAppIconBadge(item.IconPath, "\uE756");
-
-            var namePanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-            var nameText = Text(item.Name);
-            nameText.FontWeight = new FontWeight { Weight = 600 };
-            namePanel.Children.Add(nameText);
-            if (item.Count > 1)
-                namePanel.Children.Add(Text($"({item.Count})", true, 12));
-
-            var sizeText = Text(Size(item.Bytes));
-            sizeText.FontWeight = new FontWeight { Weight = 600 };
-            sizeText.VerticalAlignment = VerticalAlignment.Center;
-            sizeText.Margin = new Thickness(0, 0, 6, 0);
-
-            var endButton = new Button
-            {
-                Content = "End task", Tag = item,
-                Padding = new Thickness(12, 4, 12, 4),
-                IsEnabled = !item.Protected && !_trimming
-            };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(endButton, $"End task for {item.Name}");
-            if (item.Protected)
-                ToolTipService.SetToolTip(endButton, "Protected system process");
-            else
-                ToolTipService.SetToolTip(endButton, $"End {item.Name}");
-
-            endButton.Click += async (_, _) =>
-            {
-                endButton.IsEnabled = false;
-                var outcome = await Task.Run(() => MemoryManager.EndTask(item.Pids));
-                if (_lifetime.IsCancellationRequested) return;
-                if (outcome.Failed > 0 && outcome.Killed == 0)
-                    TrimStatus.Text = $"Could not end {item.Name}: {outcome.Error ?? "Access denied"}";
-                else if (outcome.Killed > 0)
-                    TrimStatus.Text = $"Ended {item.Name}" + (outcome.Failed > 0 ? $" ({outcome.Failed} process could not be closed)" : "");
-                await RefreshMemoryOnce(_memoryLoop?.Token ?? _lifetime.Token);
-            };
-
-            Place(grid, iconBadge, namePanel, sizeText, endButton);
-            MemoryProcessRows.Children.Add(CreateSpacedCardBorder(grid));
+            if (!_memoryRows.TryGetValue(item.Name, out var row))
+                _memoryRows[item.Name] = row = CreateMemoryRow(item);
+            UpdateMemoryRow(row, item);
+            current.Add(item.Name);
+            cards.Add(row.Card);
             if (previous != null && previous.Name == item.Name && previous.Pids.Order().SequenceEqual(item.Pids.Order()))
-                restore = endButton;
+                restore = row.EndButton;
         }
-        if (previous != null && !KeyboardFocus.Move(restore)) KeyboardFocus.Move(MemoryConsumersTab);
+        foreach (var stale in _memoryRows.Keys.Where(name => !current.Contains(name)).ToList())
+            _memoryRows.Remove(stale);
+
+        var children = MemoryProcessRows.Children;
+        bool unchanged = children.Count == cards.Count;
+        for (int i = 0; unchanged && i < cards.Count; i++)
+            unchanged = ReferenceEquals(children[i], cards[i]);
+        if (!unchanged)
+        {
+            children.Clear();
+            foreach (var card in cards) children.Add(card);
+        }
+
+        if (previous == null || (unchanged && restore != null && ReferenceEquals(restore, focused))) return;
+        if (!KeyboardFocus.Move(restore)) KeyboardFocus.Move(MemoryConsumersTab);
+    }
+
+    private sealed class MemoryRow(Border card, Grid grid, Border icon, TextBlock name, TextBlock count, TextBlock size, Button endButton, string iconPath)
+    {
+        public Border Card { get; } = card;
+        public Grid Grid { get; } = grid;
+        public Border Icon { get; set; } = icon;
+        public TextBlock Name { get; } = name;
+        public TextBlock Count { get; } = count;
+        public TextBlock Size { get; } = size;
+        public Button EndButton { get; } = endButton;
+        public string IconPath { get; set; } = iconPath;
+    }
+
+    private readonly Dictionary<string, MemoryRow> _memoryRows = new(StringComparer.OrdinalIgnoreCase);
+
+    private MemoryRow CreateMemoryRow(MemoryConsumer item)
+    {
+        var grid = Columns(38, -1, 0, 0);
+        grid.ColumnSpacing = 12;
+
+        var iconBadge = CreateAppIconBadge(item.IconPath, "\uE756");
+
+        var namePanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        var nameText = Text(item.Name);
+        nameText.FontWeight = new FontWeight { Weight = 600 };
+        namePanel.Children.Add(nameText);
+        var countText = Text("", true, 12);
+        namePanel.Children.Add(countText);
+
+        var sizeText = Text("");
+        sizeText.FontWeight = new FontWeight { Weight = 600 };
+        sizeText.VerticalAlignment = VerticalAlignment.Center;
+        sizeText.Margin = new Thickness(0, 0, 6, 0);
+
+        var endButton = new Button
+        {
+            Content = "End task",
+            Padding = new Thickness(12, 4, 12, 4)
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(endButton, $"End task for {item.Name}");
+        if (item.Protected)
+            ToolTipService.SetToolTip(endButton, "Protected system process");
+        else
+            ToolTipService.SetToolTip(endButton, $"End {item.Name}");
+
+        endButton.Click += async (_, _) =>
+        {
+            if (endButton.Tag is not MemoryConsumer target) return;
+            endButton.IsEnabled = false;
+            var outcome = await Task.Run(() => MemoryManager.EndTask(target.Pids));
+            if (_lifetime.IsCancellationRequested) return;
+            if (outcome.Failed > 0 && outcome.Killed == 0)
+                TrimStatus.Text = $"Could not end {target.Name}: {outcome.Error ?? "Access denied"}";
+            else if (outcome.Killed > 0)
+                TrimStatus.Text = $"Ended {target.Name}" + (outcome.Failed > 0 ? $" ({outcome.Failed} process could not be closed)" : "");
+            await RefreshMemoryOnce(_memoryLoop?.Token ?? _lifetime.Token);
+        };
+
+        Place(grid, iconBadge, namePanel, sizeText, endButton);
+        return new MemoryRow(CreateSpacedCardBorder(grid), grid, iconBadge, nameText, countText, sizeText, endButton, item.IconPath);
+    }
+
+    private void UpdateMemoryRow(MemoryRow row, MemoryConsumer item)
+    {
+        row.Name.Text = item.Name;
+        row.Count.Text = item.Count > 1 ? $"({item.Count})" : "";
+        row.Count.Visibility = item.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        row.Size.Text = Size(item.Bytes);
+        row.EndButton.Tag = item;
+        row.EndButton.IsEnabled = !item.Protected && !_trimming;
+        if (row.IconPath != item.IconPath)
+        {
+            var badge = CreateAppIconBadge(item.IconPath, "\uE756");
+            row.Grid.Children.Remove(row.Icon);
+            Grid.SetColumn(badge, 0);
+            row.Grid.Children.Insert(0, badge);
+            row.Icon = badge;
+            row.IconPath = item.IconPath;
+        }
     }
 
     private void DrawMemoryDetails(Meter ram, Meter page, Meter working)

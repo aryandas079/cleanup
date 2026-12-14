@@ -31,7 +31,7 @@ public sealed partial class MainWindow
         try { await Task.Delay(TimeSpan.FromSeconds(5), token); }
         catch (OperationCanceledException) { return; }
 
-        _automationState ??= await Task.Run(AutomationService.LoadState, token);
+        _automationState = await EnsureAutomationStateAsync();
 
         while (!token.IsCancellationRequested)
         {
@@ -52,9 +52,17 @@ public sealed partial class MainWindow
         Grid.SetRow(AutomationRightColumnPanel, compact ? 1 : 0);
     }
 
-    private void ShowAutomation()
+    // The rules file is read and parsed off the UI thread so opening the tab never blocks on disk/JSON.
+    private async Task<AutomationPersistedState> EnsureAutomationStateAsync()
     {
-        _automationState ??= AutomationService.LoadState();
+        if (_automationState != null) return _automationState;
+        var loaded = await Task.Run(AutomationService.LoadState);
+        return _automationState ??= loaded;
+    }
+
+    private async void ShowAutomation()
+    {
+        _automationState = await EnsureAutomationStateAsync();
         RefreshAutomationUi();
     }
 
@@ -66,7 +74,7 @@ public sealed partial class MainWindow
 
     private async Task ExecuteDueRulesAsync(bool onlyDue, CancellationToken token)
     {
-        _automationState ??= AutomationService.LoadState();
+        _automationState = await EnsureAutomationStateAsync();
         if (!await _automationRunLock.WaitAsync(0, token)) return;
 
         bool uiAvailable = AutomationRunDueButton != null;
@@ -99,7 +107,8 @@ public sealed partial class MainWindow
                 if (log.Severity == "Warning") newWarnings.Add(log);
             }
 
-            AutomationService.SaveState(_automationState);
+            var state = _automationState;
+            await Task.Run(() => AutomationService.SaveState(state));
 
             DispatcherQueue.TryEnqueue(() =>
             {

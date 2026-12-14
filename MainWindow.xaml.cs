@@ -18,6 +18,11 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _loadingSettingsUi = false;
+        // Tab pages are created with the window. x:Load deferral cannot be used here:
+        // in a WinUI Window, FindName never realizes x:Load="False" elements, so the
+        // page fields stayed null and the first switch to Memory/Storage/etc. crashed.
+        InitializeStorage();
         InitializeAutomationScheduler();
         _minimumWindowSize = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
         Navigation.PaneDisplayMode = AppSettingsStore.Current.ExpandSidebarOnLaunch
@@ -43,60 +48,27 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(ApplyAccent);
     }
 
-    private void EnsureSectionLoaded(string section)
-    {
-        switch (section)
-        {
-            case "Memory": PageBackground.FindName(nameof(MemoryPage)); break;
-            case "Storage":
-                bool needWire = StoragePage == null;
-                PageBackground.FindName(nameof(StoragePage));
-                if (needWire) InitializeStorage();
-                break;
-            case "Health":
-                PageBackground.FindName(nameof(HealthPage));
-                PageBackground.FindName(nameof(HealthActions));
-                break;
-            case "Network":
-                PageBackground.FindName(nameof(NetworkPage));
-                PageBackground.FindName(nameof(NetworkActions));
-                break;
-            case "Applications":
-                PageBackground.FindName(nameof(ApplicationsPage));
-                PageBackground.FindName(nameof(AppsActions));
-                break;
-            case "Automation":
-                PageBackground.FindName(nameof(AutomationPage));
-                PageBackground.FindName(nameof(AutomationActions));
-                break;
-            case "Settings": PageBackground.FindName(nameof(SettingsPage)); break;
-            case "About": PageBackground.FindName(nameof(AboutPage)); break;
-            case "Files": PageBackground.FindName(nameof(FilesPage)); break;
-        }
-    }
-
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (args.SelectedItem is NavigationViewItem item && item.Tag is string section)
         {
-            EnsureSectionLoaded(section);
             PageTitle.Text = section == "Health" ? "System Health" : section;
             bool isFiles = section == "Files";
             PageScroll.Visibility = isFiles ? Visibility.Collapsed : Visibility.Visible;
-            if (FilesPage != null) FilesPage.Visibility = isFiles ? Visibility.Visible : Visibility.Collapsed;
+            FilesPage.Visibility = isFiles ? Visibility.Visible : Visibility.Collapsed;
             Dashboard.Visibility = section == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
-            if (MemoryPage != null) MemoryPage.Visibility = section == "Memory" ? Visibility.Visible : Visibility.Collapsed;
-            if (StoragePage != null) StoragePage.Visibility = section == "Storage" ? Visibility.Visible : Visibility.Collapsed;
-            if (HealthPage != null) HealthPage.Visibility = section == "Health" ? Visibility.Visible : Visibility.Collapsed;
-            if (HealthActions != null) HealthActions.Visibility = HealthPage?.Visibility ?? Visibility.Collapsed;
-            if (NetworkPage != null) NetworkPage.Visibility = section == "Network" ? Visibility.Visible : Visibility.Collapsed;
-            if (NetworkActions != null) NetworkActions.Visibility = NetworkPage?.Visibility ?? Visibility.Collapsed;
-            if (ApplicationsPage != null) ApplicationsPage.Visibility = section == "Applications" ? Visibility.Visible : Visibility.Collapsed;
-            if (AppsActions != null) AppsActions.Visibility = ApplicationsPage?.Visibility ?? Visibility.Collapsed;
-            if (AutomationPage != null) AutomationPage.Visibility = section == "Automation" ? Visibility.Visible : Visibility.Collapsed;
-            if (AutomationActions != null) AutomationActions.Visibility = AutomationPage?.Visibility ?? Visibility.Collapsed;
-            if (SettingsPage != null) SettingsPage.Visibility = section == "Settings" ? Visibility.Visible : Visibility.Collapsed;
-            if (AboutPage != null) AboutPage.Visibility = section == "About" ? Visibility.Visible : Visibility.Collapsed;
+            MemoryPage.Visibility = section == "Memory" ? Visibility.Visible : Visibility.Collapsed;
+            StoragePage.Visibility = section == "Storage" ? Visibility.Visible : Visibility.Collapsed;
+            HealthPage.Visibility = section == "Health" ? Visibility.Visible : Visibility.Collapsed;
+            HealthActions.Visibility = HealthPage.Visibility;
+            NetworkPage.Visibility = section == "Network" ? Visibility.Visible : Visibility.Collapsed;
+            NetworkActions.Visibility = NetworkPage.Visibility;
+            ApplicationsPage.Visibility = section == "Applications" ? Visibility.Visible : Visibility.Collapsed;
+            AppsActions.Visibility = ApplicationsPage.Visibility;
+            AutomationPage.Visibility = section == "Automation" ? Visibility.Visible : Visibility.Collapsed;
+            AutomationActions.Visibility = AutomationPage.Visibility;
+            SettingsPage.Visibility = section == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+            AboutPage.Visibility = section == "About" ? Visibility.Visible : Visibility.Collapsed;
             if (section == "Memory") ShowMemory();
             else StopMemory();
             if (section == "Storage") ShowStorage();
