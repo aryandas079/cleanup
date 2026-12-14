@@ -316,7 +316,7 @@ public sealed partial class MainWindow
             XamlRoot = Dashboard.XamlRoot, Title = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, MaxLines = 2,
                 TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 20, FontWeight = new FontWeight { Weight = 600 } }, CloseButtonText = "Close",
             Content = new ScrollViewer { Content = body, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(0, 0, 12, 0),
-                MaxHeight = Math.Max(160, PageBackground.ActualHeight - 208), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }
+                Height = FixedDialogHeight(), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }
         };
         dialog.Loaded += (_, _) =>
         {
@@ -340,23 +340,32 @@ public sealed partial class MainWindow
         await dialog.ShowAsync();
     }
 
+    // Dialogs that update in place keep one height for their whole life, so they do not jump as values change.
+    private double FixedDialogHeight() => Math.Clamp(PageBackground.ActualHeight - 208, 300, 560);
+
     private async void Telemetry_Click(object sender, RoutedEventArgs args)
     {
-        var body = new StackPanel { Spacing = 15 };
+        // Fixed size: every row has a fixed height and the values never wrap, so the dialog does not resize as readings change.
+        var body = new StackPanel { Spacing = 12, Width = 380, Height = 230 };
         var values = new List<TextBlock>();
         foreach (var label in new[] { "CPU", "Memory", "Disk", "Network", "GPU · busiest engine" })
         {
-            var row = Columns(136, -1);
+            var row = Columns(150, -1);
+            row.Height = 26;
             var value = Text("Sampling…");
-            value.TextWrapping = TextWrapping.Wrap;
+            value.TextWrapping = TextWrapping.NoWrap;
+            value.TextTrimming = TextTrimming.CharacterEllipsis;
             value.HorizontalAlignment = HorizontalAlignment.Right;
+            value.VerticalAlignment = VerticalAlignment.Center;
             values.Add(value);
             Place(row, Text(label, true, 13), value);
             body.Children.Add(row);
         }
         var status = Text("Reading system counters…", true, 12);
+        status.TextWrapping = TextWrapping.NoWrap;
+        status.Height = 20;
         body.Children.Add(status);
-        var dialog = new ContentDialog { RequestedTheme = ThemeBrushes.ActualTheme, XamlRoot = Dashboard.XamlRoot, Title = "Live telemetry", Content = body, CloseButtonText = "Close" };
+        var dialog = new ContentDialog { RequestedTheme = ThemeBrushes.ActualTheme, XamlRoot = Dashboard.XamlRoot, Title = "Live telemetry", Content = body, CloseButtonText = "Close", Width = 440 };
         using var token = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         var sampling = Sample();
         await dialog.ShowAsync();
