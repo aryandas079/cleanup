@@ -311,7 +311,7 @@ public sealed partial class MainWindow
 
     private void DrawMemoryConsumers(List<MemoryConsumer> consumers)
     {
-        var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(MemoryPage.XamlRoot) as Button;
+        var focused = FocusedIn(MemoryPage) as Button;
         var previous = focused?.Tag as MemoryConsumer;
         Button? restore = null;
         if (consumers.Count == 0)

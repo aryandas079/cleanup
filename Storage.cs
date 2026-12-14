@@ -192,6 +192,10 @@ public sealed partial class MainWindow
         menu.ShowAt(DiskPicker);
     }
 
+    // An element has no XamlRoot until it is on screen, and asking for focus without one throws.
+    private static object? FocusedIn(FrameworkElement element) =>
+        element.XamlRoot is { } root ? Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) : null;
+
     private async void ShowStorage()
     {
         _storageScan?.Cancel();
@@ -202,7 +206,7 @@ public sealed partial class MainWindow
         var totals = scan.Totals;
         var path = disk.Path;
 
-        var oldFocus = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(StoragePage.XamlRoot) as Control;
+        var oldFocus = FocusedIn(StoragePage) as Control;
         bool fromRows = oldFocus?.FocusState == FocusState.Keyboard &&
             (KeyboardFocus.Inside(oldFocus, StorageRows) || KeyboardFocus.Inside(oldFocus, StorageBar));
         if (fromRows) KeyboardFocus.Move(DiskPicker);
@@ -233,7 +237,7 @@ public sealed partial class MainWindow
         {
             if (_storageScan != source || token.IsCancellationRequested || partial.Bytes == 0) return;
             measured = $"   ·   {Size(partial.Bytes)} so far";
-            var focus = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(StoragePage.XamlRoot) as DependencyObject;
+            var focus = FocusedIn(StoragePage) as DependencyObject;
             if (!KeyboardFocus.Inside(focus, StorageRows) && !KeyboardFocus.Inside(focus, StorageBar))
                 DrawUsage(disk, partial, true);
         });
@@ -250,7 +254,7 @@ public sealed partial class MainWindow
                 scan.RootScanned = true;
                 SaveScanSnapshot(disk.Root, totals);
             }
-            var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(StoragePage.XamlRoot) as Button;
+            var focused = FocusedIn(StoragePage) as Button;
             bool restore = KeyboardFocus.Inside(focused, StorageRows) || KeyboardFocus.Inside(focused, StorageBar);
             DrawUsage(disk, result);
             if (fromRows && focused == DiskPicker && DiskPicker.FocusState == FocusState.Keyboard)

@@ -256,7 +256,7 @@ public sealed partial class MainWindow
     private void ShowPage<T>(StackPanel target, List<T> items, Func<T, Button> render, int start)
     {
         const int count = 15;
-        bool restore = KeyboardFocus.Inside(Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(target.XamlRoot) as DependencyObject, target);
+        bool restore = KeyboardFocus.Inside(FocusedIn(target) as DependencyObject, target);
         target.Children.Clear();
         if (items.Count == 0) target.Children.Add(Text("No matching items. Try a different filter.", true));
         if (items.Count > count)
