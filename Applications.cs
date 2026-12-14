@@ -481,22 +481,31 @@ public sealed partial class MainWindow
             cmd.TextTrimming = TextTrimming.CharacterEllipsis;
             left.Children.Add(cmd);
 
-            var toggle = new ToggleSwitch
-            {
-                IsOn = item.IsEnabled,
-                OnContent = "Enabled",
-                OffContent = "Disabled",
-                MinWidth = 0
-            };
-            toggle.Toggled += (_, _) =>
-            {
-                if (ApplicationsService.SetStartupEnabled(item, toggle.IsOn))
-                    UpdateApplicationsHero();
-            };
-
-            Place(row, iconBadge, left, toggle);
+            Place(row, iconBadge, left, StartupControl(item));
             AppsStartupRows.Children.Add(CreateSpacedCardBorder(row));
         }
+    }
+
+    // A Store package cannot write other apps' startup keys (its registry writes are private to the package),
+    // and machine-wide entries need administrator rights. Those open Windows Settings instead.
+    private FrameworkElement StartupControl(StartupAppEntry item)
+    {
+        if (AppEnvironment.IsPackaged || item.IsMachineWide && !AppEnvironment.IsElevated)
+        {
+            var manage = new HyperlinkButton { Content = item.IsEnabled ? "Enabled · Manage" : "Disabled · Manage", VerticalAlignment = VerticalAlignment.Center };
+            ToolTipService.SetToolTip(manage, "Change this in Windows Settings > Apps > Startup");
+            manage.Click += async (_, _) => await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:startupapps"));
+            return manage;
+        }
+
+        var toggle = new ToggleSwitch { IsOn = item.IsEnabled, OnContent = "Enabled", OffContent = "Disabled", MinWidth = 0 };
+        toggle.Toggled += (_, _) =>
+        {
+            if (toggle.IsOn == item.IsEnabled) return;
+            if (ApplicationsService.SetStartupEnabled(item, toggle.IsOn)) UpdateApplicationsHero();
+            else toggle.IsOn = item.IsEnabled; // Windows refused the change
+        };
+        return toggle;
     }
 
     private void AppsUpdatesCard_Click(object sender, RoutedEventArgs e)

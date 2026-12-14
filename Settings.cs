@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.IO;
 using System.Linq;
 using Microsoft.UI;
@@ -91,6 +92,15 @@ public sealed partial class MainWindow
             : new SolidColorBrush(page);
 
         var titleBar = AppWindow.TitleBar;
+        if (ThemeBrushes.HighContrast)
+        {
+            // Keep the colors the person chose in Windows: no tint, no custom title bar.
+            SystemBackdrop = null;
+            Navigation.ClearValue(Control.BackgroundProperty);
+            PageBackground.ClearValue(Panel.BackgroundProperty);
+            titleBar.BackgroundColor = titleBar.ForegroundColor = titleBar.ButtonBackgroundColor = titleBar.ButtonForegroundColor = null;
+            return;
+        }
         titleBar.BackgroundColor = chrome;
         titleBar.ForegroundColor = foreground;
         titleBar.ButtonBackgroundColor = chrome;
@@ -108,7 +118,8 @@ public sealed partial class MainWindow
             SettingsBackdropBox.SelectedIndex = (int)s.Backdrop;
             SettingsAccentTintToggle.IsOn = s.UseAccentTint;
             SettingsSidebarToggle.IsOn = s.ExpandSidebarOnLaunch;
-            SettingsStartupToggle.IsOn = AppSettingsStore.IsLaunchAtStartupEnabled();
+            _ = ShowStartupStateAsync();
+            SettingsAdminRow.Visibility = AppEnvironment.CanRestartElevated ? Visibility.Visible : Visibility.Collapsed;
             SettingsRefreshRateBox.SelectedIndex = s.LiveRefreshMs switch { <= 1000 => 0, >= 4000 => 2, _ => 1 };
             SettingsShowHiddenToggle.IsOn = s.ShowHiddenFiles;
             SettingsAutomationToggle.IsOn = s.EnableBackgroundAutomation;
@@ -166,14 +177,27 @@ public sealed partial class MainWindow
             : NavigationViewPaneDisplayMode.LeftCompact;
     }
 
-    private void SettingsStartup_Toggled(object sender, RoutedEventArgs e)
+    private bool _syncingStartup;
+
+    private async Task ShowStartupStateAsync()
     {
-        if (_loadingSettingsUi) return;
-        bool ok = AppSettingsStore.SetLaunchAtStartup(SettingsStartupToggle.IsOn);
-        SettingsActionStatusText.Text = ok
-            ? (SettingsStartupToggle.IsOn ? "CleanApp added to Windows startup." : "CleanApp removed from Windows startup.")
-            : "Could not update Windows startup registry entry.";
+        bool enabled = await AppSettingsStore.IsLaunchAtStartupEnabledAsync();
+        _syncingStartup = true;
+        SettingsStartupToggle.IsOn = enabled;
+        _syncingStartup = false;
     }
+
+    private async void SettingsStartup_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettingsUi || _syncingStartup) return;
+        bool wanted = SettingsStartupToggle.IsOn;
+        var problem = await AppSettingsStore.SetLaunchAtStartupAsync(wanted);
+        SettingsActionStatusText.Text = problem
+            ?? (wanted ? "CleanApp added to Windows startup." : "CleanApp removed from Windows startup.");
+        if (problem != null) await ShowStartupStateAsync();
+    }
+
+    private void RestartElevated_Click(object sender, RoutedEventArgs e) => AppEnvironment.RestartElevated();
 
     private void SettingsDefaultTab_Changed(object sender, SelectionChangedEventArgs e)
     {

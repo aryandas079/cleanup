@@ -30,7 +30,8 @@ public sealed partial class CleanupWindow : Window
     {
         InitializeComponent();
         _minimum = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
-        AdminNotice.IsOpen = !PermanentDeletion.IsAdministrator();
+        AdminNotice.IsOpen = !AppEnvironment.IsElevated;
+        if (!AppEnvironment.CanRestartElevated) AdminNotice.ActionButton = null;
         Category.Items.Add("All categories");
         Category.SelectedIndex = 0;
         Category.SelectionChanged += (_, _) => Filter();
@@ -69,27 +70,8 @@ public sealed partial class CleanupWindow : Window
 
     private void Elevate_Click(object sender, RoutedEventArgs e)
     {
-        var exe = Environment.ProcessPath;
-        if (string.IsNullOrEmpty(exe)) return;
-        try
-        {
-            var psi = new ProcessStartInfo(exe)
-            {
-                UseShellExecute = true,
-                Verb = "runas"
-            };
-            if (!string.IsNullOrEmpty(_path))
-            {
-                psi.ArgumentList.Add("--cleanup");
-                psi.ArgumentList.Add(_path);
-            }
-            if (Process.Start(psi) != null)
-                Application.Current.Exit();
-        }
-        catch (Win32Exception)
-        {
-            // User declined the elevation prompt.
-        }
+        if (string.IsNullOrEmpty(_path)) AppEnvironment.RestartElevated();
+        else AppEnvironment.RestartElevated("--cleanup", _path);
     }
 
     internal string CurrentPath => _path;
@@ -312,7 +294,7 @@ public sealed partial class CleanupWindow : Window
             {
                 AdminNotice.Severity = InfoBarSeverity.Warning;
                 AdminNotice.Title = "Administrator rights required";
-                AdminNotice.Message = $"{result.AccessDenied:N0} protected {(result.AccessDenied == 1 ? "file was" : "files were")} denied access. Restart as administrator to clean them.";
+                AdminNotice.Message = $"{result.AccessDenied:N0} protected {(result.AccessDenied == 1 ? "file was" : "files were")} denied access." + (AppEnvironment.CanRestartElevated ? " Restart as administrator to clean them." : " They were left in place.");
                 AdminNotice.IsOpen = true;
             }
         }

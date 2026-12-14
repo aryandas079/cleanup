@@ -30,7 +30,7 @@ internal sealed class ExplorerNameIndex : IDisposable
     private volatile bool _done;
     private long _count;
     private volatile string[]? _cached;
-    private static readonly string CacheDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CleanApp", "FileIndex");
+    private static readonly string CacheDirectory = Path.Combine(AppEnvironment.DataDirectory, "FileIndex");
     internal bool Cached => _cached != null;
     internal static bool Refreshing => Volumes.Values.Any(v => v.IsValueCreated && !v.Value.Ready);
     internal long Count => Interlocked.Read(ref _count);

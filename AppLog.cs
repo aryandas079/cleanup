@@ -14,8 +14,7 @@ internal static class AppLog
     private const long MaxBytes = 1024 * 1024;
     private static readonly Lock Gate = new();
 
-    public static string Folder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CleanApp", "logs");
+    public static string Folder { get; } = Path.Combine(AppEnvironment.DataDirectory, "logs");
 
     public static string FilePath => Path.Combine(Folder, "app.log");
 

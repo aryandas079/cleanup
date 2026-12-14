@@ -232,6 +232,9 @@ internal static class NetworkService
         double.TryParse(Get("Receive rate (Mbps)"), NumberStyles.Float, CultureInfo.InvariantCulture, out double rxMbps);
         double.TryParse(Get("Transmit rate (Mbps)"), NumberStyles.Float, CultureInfo.InvariantCulture, out double txMbps);
 
+        // The labels above only match English Windows. Fall back to the Windows networking API elsewhere.
+        if (!connected && WlanFromWindows() is { } basic) return basic;
+
         return new WifiSignalInfo(
             connected,
             Get("Name"),
@@ -246,6 +249,23 @@ internal static class NetworkService
             Get("Cipher"),
             rxMbps,
             txMbps);
+    }
+
+    private static WifiSignalInfo? WlanFromWindows()
+    {
+        try
+        {
+            foreach (var profile in NetworkInformation.GetConnectionProfiles())
+            {
+                if (!profile.IsWlanConnectionProfile ||
+                    profile.GetNetworkConnectivityLevel() == Windows.Networking.Connectivity.NetworkConnectivityLevel.None) continue;
+                int bars = profile.GetSignalBars() ?? 0; // 0 to 5
+                string ssid = profile.WlanConnectionProfileDetails.GetConnectedSsid();
+                return new WifiSignalInfo(true, "Wi-Fi", "", ssid, "", bars * 20, "", "", "", "", "", 0, 0);
+            }
+        }
+        catch (Exception ex) { AppLog.Error(ex, "Read Wi-Fi details"); }
+        return null;
     }
 
     internal static async Task<MonthlyUsageSummary> ReadUsageHistoryAsync()

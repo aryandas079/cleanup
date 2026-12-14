@@ -481,7 +481,8 @@ public sealed partial class MainWindow
         _trimming = true;
         TrimMemoryButton.IsEnabled = false;
         TrimMemoryLabel.Text = "Trimming…";
-        TrimStatus.Text = "Trimming working sets and purging standby memory…";
+        // Purging the standby list needs administrator rights; without them only your own programs are trimmed.
+        TrimStatus.Text = AppEnvironment.IsElevated ? "Trimming working sets and purging standby memory…" : "Trimming your programs' memory…";
 
         try
         {

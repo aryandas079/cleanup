@@ -13,18 +13,7 @@ namespace CleanApp;
 
 internal static class PermanentDeletion
 {
-    internal static bool IsAdministrator()
-    {
-        try
-        {
-            using var identity = WindowsIdentity.GetCurrent();
-            return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-        }
-        catch
-        {
-            return false;
-        }
-    }
+    internal static bool IsAdministrator() => AppEnvironment.IsElevated;
 
     internal static (List<CleanupItem> Deleted, int Done, int AccessDenied) DeleteBatch(
         string directory,

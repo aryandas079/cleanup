@@ -27,15 +27,15 @@ internal static class Quarantine
     private static readonly Dictionary<string, string> Labels = new();
     private static int _counter;
 
-    private static string SystemRoot => Path.GetPathRoot(AppSettingsStore.DataDirectory) ?? @"C:\";
+    private static string SystemRoot => Path.GetPathRoot(AppEnvironment.SystemRecoveryDirectory) ?? @"C:\";
 
     internal static string FolderFor(string path)
     {
         var root = Path.GetPathRoot(Path.GetFullPath(path)) ?? throw new IOException("Unknown drive.");
-        // The app's own data folder sits on the system drive. Other drives get a hidden folder
+        // The system drive uses a folder in the app data (or the profile, when packaged). Other drives get a hidden folder
         // at their root. Both contain a "Recovery" segment, which the cleanup scanner never lists.
         return root.Equals(SystemRoot, StringComparison.OrdinalIgnoreCase)
-            ? Path.Combine(AppSettingsStore.DataDirectory, "Recovery")
+            ? AppEnvironment.SystemRecoveryDirectory
             : Path.Combine(root, ".cleanup", "Recovery");
     }
 

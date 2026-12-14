@@ -786,7 +786,10 @@ internal static class ApplicationsService
             }
             catch (Exception ex)
             {
-                return (new List<AppUpdateEntry>(), $"winget unavailable: {ex.Message}");
+                AppLog.Error(ex, "Check for updates");
+                return (new List<AppUpdateEntry>(), ex is System.ComponentModel.Win32Exception
+                    ? "Update checks need winget. Install \"App Installer\" from the Microsoft Store."
+                    : "Could not check for updates.");
             }
         }, ct);
     }
@@ -796,15 +799,17 @@ internal static class ApplicationsService
         List<AppUpdateEntry> updates = [];
         if (string.IsNullOrWhiteSpace(stdout)) return updates;
 
-        string[] lines = stdout.Replace("\r", "").Split('\n');
+        // A progress spinner can precede a line; only the text after the last carriage return is shown.
+        string[] lines = stdout.Split('\n').Select(l => l.TrimEnd('\r')).Select(l => l[(l.LastIndexOf('\r') + 1)..]).ToArray();
         int dashIdx = Array.FindIndex(lines, l => l.TrimStart().StartsWith("---", StringComparison.Ordinal));
         if (dashIdx <= 0) return updates;
 
         string header = lines[dashIdx - 1];
-        int idCol = header.IndexOf("Id", StringComparison.Ordinal);
-        int verCol = header.IndexOf("Version", StringComparison.Ordinal);
-        int availCol = header.IndexOf("Available", StringComparison.Ordinal);
-        int srcCol = header.IndexOf("Source", StringComparison.Ordinal);
+        // winget translates the headings, so columns are found by position: Name, Id, Version, Available, Source.
+        var starts = Enumerable.Range(0, header.Length).Where(c => header[c] != ' ' && (c == 0 || header[c - 1] == ' ')).ToArray();
+        if (starts.Length is not (4 or 5)) return updates;
+        int idCol = starts[1], verCol = starts[2], availCol = starts[3];
+        int srcCol = starts.Length == 5 ? starts[4] : -1;
         if (idCol <= 0 || verCol <= idCol || availCol <= verCol) return updates;
 
         for (int i = dashIdx + 1; i < lines.Length; i++)
@@ -822,7 +827,8 @@ internal static class ApplicationsService
             string avail = srcCol > availCol ? Slice(availCol, srcCol) : line[availCol..].Trim();
             string src = srcCol > availCol ? Slice(srcCol, line.Length) : "";
 
-            if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(avail))
+            // Package ids never contain spaces; summary sentences after the table do.
+            if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(id) && !id.Contains(' ') && !string.IsNullOrEmpty(avail))
                 updates.Add(new AppUpdateEntry(name, id, ver, avail, src));
         }
         return updates;

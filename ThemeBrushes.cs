@@ -19,8 +19,16 @@ internal static class ThemeBrushes
         : Root?.ActualTheme is ElementTheme.Light or ElementTheme.Dark ? Root.ActualTheme
         : Application.Current.RequestedTheme == ApplicationTheme.Dark ? ElementTheme.Dark : ElementTheme.Light;
 
+    private static readonly Windows.UI.ViewManagement.AccessibilitySettings Accessibility = new();
+
+    internal static bool HighContrast => Accessibility.HighContrast;
+
     internal static Brush Get(string key)
     {
+        // Never cached: the high-contrast palette can change while the app runs.
+        if (HighContrast)
+            return Find(Application.Current.Resources, ["HighContrast"], key) ?? (Brush)Application.Current.Resources[key];
+
         var theme = ActualTheme;
         if (Cache.TryGetValue((theme, key), out var cached)) return cached;
         var resources = Application.Current.Resources;

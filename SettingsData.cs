@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 
 namespace CleanApp;
@@ -42,9 +43,7 @@ internal static class AppSettingsStore
     private static readonly object Gate = new();
     private static AppSettingsData? _cached;
 
-    internal static string DataDirectory => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "CleanApp");
+    internal static string DataDirectory => AppEnvironment.DataDirectory;
 
     private static string SettingsPath => Path.Combine(DataDirectory, "settings.json");
 
@@ -97,34 +96,58 @@ internal static class AppSettingsStore
         }
     }
 
-    internal static bool IsLaunchAtStartupEnabled()
+    // Declared in Package.appxmanifest for the Store build.
+    private const string StartupTaskId = "CleanAppStartup";
+
+    internal static async Task<bool> IsLaunchAtStartupEnabledAsync()
     {
         try
         {
+            if (AppEnvironment.IsPackaged)
+            {
+                var task = await Windows.ApplicationModel.StartupTask.GetAsync(StartupTaskId);
+                return task.State is Windows.ApplicationModel.StartupTaskState.Enabled or Windows.ApplicationModel.StartupTaskState.EnabledByPolicy;
+            }
             using var key = Registry.CurrentUser.OpenSubKey(RunSubKey);
             return key?.GetValue(RunValueName) is string s && !string.IsNullOrWhiteSpace(s);
         }
-        catch { return false; }
+        catch (Exception ex) { AppLog.Error(ex, "Read startup setting"); return false; }
     }
 
-    internal static bool SetLaunchAtStartup(bool enable)
+    /// <summary>Returns null on success, otherwise a sentence that says why Windows did not apply the change.</summary>
+    internal static async Task<string?> SetLaunchAtStartupAsync(bool enable)
     {
         try
         {
+            if (AppEnvironment.IsPackaged)
+            {
+                var task = await Windows.ApplicationModel.StartupTask.GetAsync(StartupTaskId);
+                if (!enable)
+                {
+                    task.Disable();
+                    return null;
+                }
+                var state = await task.RequestEnableAsync();
+                return state is Windows.ApplicationModel.StartupTaskState.Enabled or Windows.ApplicationModel.StartupTaskState.EnabledByPolicy
+                    ? null
+                    : "Windows is blocking this. Turn it on in Settings > Apps > Startup.";
+            }
+
             using var key = Registry.CurrentUser.CreateSubKey(RunSubKey);
-            if (key == null) return false;
+            if (key == null) return "Could not update Windows startup.";
             if (enable)
             {
                 string exe = Environment.ProcessPath ?? "";
-                if (string.IsNullOrEmpty(exe)) return false;
+                if (string.IsNullOrEmpty(exe)) return "Could not update Windows startup.";
                 key.SetValue(RunValueName, $"\"{exe}\"");
             }
-            else
-            {
-                key.DeleteValue(RunValueName, throwOnMissingValue: false);
-            }
-            return true;
+            else key.DeleteValue(RunValueName, throwOnMissingValue: false);
+            return null;
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "Change startup setting");
+            return "Could not update Windows startup.";
+        }
     }
 }

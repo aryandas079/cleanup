@@ -220,7 +220,7 @@ internal sealed class ExplorerStateStore
 
     private ExplorerStateStore()
     {
-        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CleanApp");
+        string dir = AppEnvironment.DataDirectory;
         _statePath = Path.Combine(dir, "explorer_state.json");
         _metaPath = Path.Combine(dir, "explorer_metadata.json");
         Load();

@@ -13,7 +13,7 @@ namespace CleanApp;
 
 internal static class ExplorerLibrary
 {
-    internal static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CleanApp", "Files");
+    internal static readonly string Home = Path.Combine(AppEnvironment.DataDirectory, "Files");
     internal static string Digest(string path)
     {
         using var input = File.OpenRead(path);

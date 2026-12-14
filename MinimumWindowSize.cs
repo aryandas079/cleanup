@@ -58,6 +58,13 @@ internal sealed class MinimumWindowSize
             var scale = GetDpiForWindow(window) / 96.0;
             info.MinTrackSize.X = (int)Math.Ceiling(640 * scale);
             info.MinTrackSize.Y = (int)Math.Ceiling(480 * scale);
+            // At 200%+ scaling on a small screen that can be larger than the screen itself.
+            var monitor = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (GetMonitorInfoW(MonitorFromWindow(window, 2), ref monitor))
+            {
+                info.MinTrackSize.X = Math.Min(info.MinTrackSize.X, monitor.Work.Right - monitor.Work.Left);
+                info.MinTrackSize.Y = Math.Min(info.MinTrackSize.Y, monitor.Work.Bottom - monitor.Work.Top);
+            }
             Marshal.StructureToPtr(info, lParam, false);
         }
         return result;
@@ -68,6 +75,15 @@ internal sealed class MinimumWindowSize
     {
         public Point Reserved, MaxSize, MaxPosition, MinTrackSize, MaxTrackSize;
     }
+    [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo
+    {
+        public int Size;
+        public Rect Monitor, Work;
+        public uint Flags;
+    }
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
     private delegate IntPtr SubclassProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data);
     [DllImport("comctl32.dll")] private static extern bool SetWindowSubclass(IntPtr window, SubclassProc callback, UIntPtr id, UIntPtr data);
     [DllImport("comctl32.dll")] private static extern bool RemoveWindowSubclass(IntPtr window, SubclassProc callback, UIntPtr id);

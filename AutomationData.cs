@@ -102,9 +102,7 @@ internal static class AutomationService
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
     private static readonly object StoreLock = new();
 
-    private static string StateDirectory => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "CleanApp");
+    private static string StateDirectory => AppEnvironment.DataDirectory;
 
     private static string StateFile => Path.Combine(StateDirectory, "automation-state.json");
 
@@ -173,7 +171,8 @@ internal static class AutomationService
                     Name = "Clean temporary files every week",
                     Kind = AutomationRuleKind.CleanTemporaryFiles,
                     Frequency = AutomationFrequency.Weekly,
-                    Enabled = true,
+                    // Off until the person turns it on: it deletes files without asking each time.
+                    Enabled = false,
                     ThresholdValue = 24,
                     IsBuiltIn = true
                 },

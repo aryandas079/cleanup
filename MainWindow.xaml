@@ -1228,6 +1228,21 @@
                             <StackPanel Spacing="10">
                                 <TextBlock Text="Startup &amp; Performance" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
 
+                                <Border x:Name="SettingsAdminRow" Visibility="Collapsed" Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7EF;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="Administrator access" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                            <local:InfoTip Text="CleanApp runs with normal permissions. Restart it as administrator to scan and clean protected folders and to read more hardware details." />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="Restart as administrator" Click="RestartElevated_Click" />
+                                    </Grid>
+                                </Border>
                                 <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
@@ -1239,7 +1254,7 @@
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <TextBlock Text="Run CleanApp at Windows startup" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
-                                                <local:InfoTip Text="Register CleanApp in Current User Windows Run startup keys" />
+                                                <local:InfoTip Text="Start CleanApp when you sign in to Windows" />
                                             </StackPanel>
                                         </StackPanel>
                                         <ToggleSwitch x:Name="SettingsStartupToggle" Grid.Column="2" IsOn="False" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsStartup_Toggled" />

@@ -341,7 +341,7 @@ public sealed partial class MainWindow
     }
 
     // Dialogs that update in place keep one height for their whole life, so they do not jump as values change.
-    private double FixedDialogHeight() => Math.Clamp(PageBackground.ActualHeight - 208, 300, 560);
+    private double FixedDialogHeight() => Math.Clamp(PageBackground.ActualHeight - 208, 160, 560);
 
     private async void Telemetry_Click(object sender, RoutedEventArgs args)
     {
