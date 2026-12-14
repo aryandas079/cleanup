@@ -22,7 +22,7 @@
 
 ### Changed
 - The app is now called **CrispHaze**. Settings, history and cleaned files saved by earlier versions carry over.
-- The app no longer requires administrator rights; it offers **Restart as administrator** instead.
+- The app no longer requires administrator rights; it offers **Restart as administrator** instead, and a dismissible tip explains how (also under Settings and Ctrl+K).
 - Device-wide file search uses a new saved index: results in milliseconds once loaded, including size, date and type searches.
 - Precompiled (ReadyToRun) release builds for faster startup and tab switching.
 - The .NET runtime ships with the app.

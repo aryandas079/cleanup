@@ -31,7 +31,13 @@ public sealed partial class CleanupWindow : Window
         InitializeComponent();
         _minimum = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
         AdminNotice.IsOpen = !AppEnvironment.IsElevated;
-        if (!AppEnvironment.CanRestartElevated) AdminNotice.ActionButton = null;
+        if (AppEnvironment.IsPackaged)
+        {
+            // A Store app cannot restart itself as administrator, so say how to start it that way.
+            AdminNotice.Title = "Protected system folders";
+            AdminNotice.Message = "To clean them, close CrispHaze, then right-click it in Start and choose Run as administrator.";
+            AdminNotice.ActionButton = null;
+        }
         Category.Items.Add("All categories");
         Category.SelectedIndex = 0;
         Category.SelectionChanged += (_, _) => Filter();
@@ -304,8 +310,10 @@ public sealed partial class CleanupWindow : Window
             if (result.AccessDenied > 0 && !PermanentDeletion.IsAdministrator())
             {
                 AdminNotice.Severity = InfoBarSeverity.Warning;
-                AdminNotice.Title = "Administrator rights required";
-                AdminNotice.Message = $"{result.AccessDenied:N0} protected {(result.AccessDenied == 1 ? "file was" : "files were")} denied access." + (AppEnvironment.CanRestartElevated ? " Restart as administrator to clean them." : " They were left in place.");
+                AdminNotice.Title = AppEnvironment.IsPackaged ? "Some files were left in place" : "Administrator rights required";
+                AdminNotice.Message = $"{result.AccessDenied:N0} protected {(result.AccessDenied == 1 ? "file was" : "files were")} denied access." +
+                    (AppEnvironment.CanRestartElevated ? " Restart as administrator to clean them."
+                        : AppEnvironment.IsPackaged ? " Right-click CrispHaze in Start and choose Run as administrator to clean them." : " They were left in place.");
                 AdminNotice.IsOpen = true;
             }
         }

@@ -62,7 +62,7 @@ cd crisphaze; & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\C
 
 Then run `CrispHaze.exe` from `bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`. .NET is included in the output.
 
-**Requirements:** Windows 10 version 1809 or later, x64 or ARM64. It runs without administrator rights; **Restart as administrator** reaches protected folders.
+**Requirements:** Windows 10 version 1809 or later, x64 or ARM64. It runs without administrator rights. In the portable version, **Restart as administrator** reaches protected folders; in the Microsoft Store version, right-click CrispHaze in Start and choose **Run as administrator**.
 
 ## Tests
 

@@ -1,5 +1,6 @@
 param([string]$Output = 'bin\ExplorerTest', [switch]$Keyboard, [switch]$Health)
 $ErrorActionPreference = 'Stop'
+$env:CRISPHAZE_NO_TIPS = '1' # keep the first-run administrator tip out of the way
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $folder = (Resolve-Path $Output).Path
 # Use the standard-user test build.
