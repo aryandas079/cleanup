@@ -264,7 +264,7 @@ public sealed partial class MainWindow
         while (!token.IsCancellationRequested && MemoryPage.Visibility == Visibility.Visible)
         {
             await RefreshMemoryOnce(token);
-            try { await Task.Delay(2000, token); }
+            try { await Task.Delay(Math.Max(1000, AppSettingsStore.Current.LiveRefreshMs), token); }
             catch (OperationCanceledException) { return; }
         }
     }

@@ -58,7 +58,7 @@ public sealed partial class MainWindow
             bool refreshConns = tick % 4 == 0 && (NetworkConnectionsPanel.Visibility == Visibility.Visible || _lastConnections.Count == 0);
             await RefreshNetworkLiveTickAsync(refreshWifi, refreshConns, token);
             tick++;
-            try { await Task.Delay(1000, token); }
+            try { await Task.Delay(Math.Max(1000, AppSettingsStore.Current.LiveRefreshMs), token); }
             catch (OperationCanceledException) { return; }
         }
     }

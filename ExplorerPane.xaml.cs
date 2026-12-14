@@ -57,6 +57,8 @@ public sealed partial class ExplorerPane : UserControl
     public ExplorerPane()
     {
         InitializeComponent();
+        _showHidden = AppSettingsStore.Current.ShowHiddenFiles;
+        HiddenToggle.IsChecked = _showHidden;
         _tabs.Add(new ExplorerTab { Location = "" });
         RenderTabs();
         Loaded += (_, _) => _ = LoadCurrentAsync();

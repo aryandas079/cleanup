@@ -21,6 +21,7 @@
             <NavigationViewItem Content="Network" Tag="Network"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE774;" /></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem Content="Applications" Tag="Applications"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE71D;" /></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem Content="Automation" Tag="Automation"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE945;" /></NavigationViewItem.Icon></NavigationViewItem>
+            <NavigationViewItem Content="Settings" Tag="Settings"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE713;" /></NavigationViewItem.Icon></NavigationViewItem>
         </NavigationView.MenuItems>
         <NavigationView.FooterMenuItems>
             <NavigationViewItem Content="About" Tag="About"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE946;" /></NavigationViewItem.Icon></NavigationViewItem>
@@ -56,30 +57,30 @@
                 <StackPanel Margin="32,28,32,32" Spacing="18">
                     <Grid>
                         <TextBlock x:Name="PageTitle" ToolTipService.ToolTip="Keyboard shortcuts (F1)" Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
-                        <StackPanel x:Name="HealthActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <StackPanel x:Name="HealthActions" x:Load="False" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button x:Name="HealthRefreshButton" Click="RefreshHealth_Click" ToolTipService.ToolTip="Refresh health readings (F5)" AutomationProperties.Name="Refresh health readings">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
                             <Button Content="Shortcuts  ·  F1" Click="HealthShortcuts_Click" />
                         </StackPanel>
-                        <StackPanel x:Name="NetworkActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <StackPanel x:Name="NetworkActions" x:Load="False" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button Click="RefreshNetwork_Click" ToolTipService.ToolTip="Refresh network telemetry (F5)" AutomationProperties.Name="Refresh network telemetry">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
                         </StackPanel>
-                        <StackPanel x:Name="AppsActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <StackPanel x:Name="AppsActions" x:Load="False" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button Click="RefreshApps_Click" ToolTipService.ToolTip="Refresh applications inventory (F5)" AutomationProperties.Name="Refresh applications">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
                         </StackPanel>
-                        <StackPanel x:Name="AutomationActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <StackPanel x:Name="AutomationActions" x:Load="False" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button Content="+ New rule" Style="{ThemeResource AccentButtonStyle}" Click="NewAutomationRule_Click" />
                             <Button Click="RefreshAutomation_Click" ToolTipService.ToolTip="Run due checks (F5)" AutomationProperties.Name="Run due checks">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
                         </StackPanel>
                     </Grid>
-                    <StackPanel x:Name="MemoryPage" Visibility="Collapsed" Spacing="16">
+                    <StackPanel x:Name="MemoryPage" x:Load="False" Visibility="Collapsed" Spacing="16">
                         <Border Style="{StaticResource PanelStyle}" Padding="20,18">
                             <StackPanel Spacing="14">
                                 <Grid ColumnSpacing="16">
@@ -126,7 +127,7 @@
                             </Grid>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="StoragePage" Visibility="Collapsed" Spacing="16">
+                    <StackPanel x:Name="StoragePage" x:Load="False" Visibility="Collapsed" Spacing="16">
                         <Button x:Name="DiskPicker"
                                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -309,7 +310,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="HealthPage" Visibility="Collapsed" Spacing="10" SizeChanged="HealthPage_SizeChanged">
+                    <StackPanel x:Name="HealthPage" x:Load="False" Visibility="Collapsed" Spacing="10" SizeChanged="HealthPage_SizeChanged">
                         <Grid x:Name="HealthOverview" ColumnSpacing="10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.45*" />
@@ -501,7 +502,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="NetworkPage" Visibility="Collapsed" Spacing="16" SizeChanged="NetworkPage_SizeChanged">
+                    <StackPanel x:Name="NetworkPage" x:Load="False" Visibility="Collapsed" Spacing="16" SizeChanged="NetworkPage_SizeChanged">
                         <Grid RowSpacing="16" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -704,7 +705,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="ApplicationsPage" Visibility="Collapsed" Spacing="16" SizeChanged="ApplicationsPage_SizeChanged">
+                    <StackPanel x:Name="ApplicationsPage" x:Load="False" Visibility="Collapsed" Spacing="16" SizeChanged="ApplicationsPage_SizeChanged">
                         <Grid RowSpacing="16" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -893,7 +894,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="AutomationPage" Visibility="Collapsed" Spacing="16" SizeChanged="AutomationPage_SizeChanged">
+                    <StackPanel x:Name="AutomationPage" x:Load="False" Visibility="Collapsed" Spacing="16" SizeChanged="AutomationPage_SizeChanged">
                         <InfoBar x:Name="AutomationAlertBanner" IsOpen="False" Severity="Warning" IsClosable="True" />
                         <Grid RowSpacing="16" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
@@ -1027,7 +1028,7 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="AboutPage" Visibility="Collapsed" Spacing="18">
+                    <StackPanel x:Name="AboutPage" x:Load="False" Visibility="Collapsed" Spacing="18">
                         <Border Style="{StaticResource PanelStyle}" Padding="32,28">
                             <Grid ColumnSpacing="24" RowSpacing="18">
                                 <Grid.ColumnDefinitions>
@@ -1137,9 +1138,248 @@
                             </Grid>
                         </Border>
                     </StackPanel>
+                    <StackPanel x:Name="SettingsPage" x:Load="False" Visibility="Collapsed" Spacing="16">
+                        <Border Style="{StaticResource PanelStyle}" Padding="20,18">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Appearance" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE790;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="App theme" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Choose Light, Dark, or match Windows system theme" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ComboBox x:Name="SettingsThemeBox" Grid.Column="2" SelectedIndex="0" MinWidth="160" SelectionChanged="SettingsTheme_Changed">
+                                            <x:String>System default</x:String>
+                                            <x:String>Light</x:String>
+                                            <x:String>Dark</x:String>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xEF1F;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Window backdrop material" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Apply Windows Mica, Mica Alt, Acrylic, or accent-tinted surface" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ComboBox x:Name="SettingsBackdropBox" Grid.Column="2" SelectedIndex="0" MinWidth="160" SelectionChanged="SettingsBackdrop_Changed">
+                                            <x:String>Accent tinted</x:String>
+                                            <x:String>Mica</x:String>
+                                            <x:String>Mica Alt</x:String>
+                                            <x:String>Acrylic</x:String>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE793;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Accent tint chrome" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Blend your Windows accent color into the navigation rail and title bar" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettingsAccentTintToggle" Grid.Column="2" IsOn="True" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsToggle_Changed" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE700;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Expand navigation sidebar" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Keep sidebar labels visible instead of compact icon rail" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettingsSidebarToggle" Grid.Column="2" IsOn="False" OnContent="Expanded" OffContent="Compact" MinWidth="0" Toggled="SettingsToggle_Changed" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource PanelStyle}" Padding="20,18">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Startup &amp; Performance" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7E8;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Run CleanApp at Windows startup" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Register CleanApp in Current User Windows Run startup keys" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettingsStartupToggle" Grid.Column="2" IsOn="False" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsStartup_Toggled" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE80F;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Default startup tab" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Section displayed automatically when launching CleanApp" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ComboBox x:Name="SettingsDefaultTabBox" Grid.Column="2" SelectedIndex="0" MinWidth="160" SelectionChanged="SettingsDefaultTab_Changed">
+                                            <x:String>Dashboard</x:String>
+                                            <x:String>Memory</x:String>
+                                            <x:String>Storage</x:String>
+                                            <x:String>Files</x:String>
+                                            <x:String>System Health</x:String>
+                                            <x:String>Network</x:String>
+                                            <x:String>Applications</x:String>
+                                            <x:String>Automation</x:String>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE9D9;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Live telemetry refresh interval" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Update frequency for Memory, Health sensors, and Network speeds" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ComboBox x:Name="SettingsRefreshRateBox" Grid.Column="2" SelectedIndex="1" MinWidth="160" SelectionChanged="SettingsRefreshRate_Changed">
+                                            <x:String>Fast (1s)</x:String>
+                                            <x:String>Balanced (2s)</x:String>
+                                            <x:String>Power saver (5s)</x:String>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource PanelStyle}" Padding="20,18">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Files &amp; Automation" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE8F7;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Show hidden files in File Explorer" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Display hidden items and dotfiles when browsing folders" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettingsShowHiddenToggle" Grid.Column="2" IsOn="False" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsToggle_Changed" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE945;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Run background automation checks" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Automatically evaluate due rules while CleanApp is open" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettingsAutomationToggle" Grid.Column="2" IsOn="True" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsToggle_Changed" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7BA;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Show threshold alert banners" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="Display warning banners when RAM, storage, or folder growth crosses limits" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="SettingsAlertBannersToggle" Grid.Column="2" IsOn="True" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsToggle_Changed" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource PanelStyle}" Padding="20,18">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Data &amp; Maintenance" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Configuration &amp; Reports" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock x:Name="SettingsDataPathText" Text="" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="Open config folder" Click="OpenConfigFolder_Click" />
+                                        <Button Grid.Column="2" Content="Open reports folder" Click="OpenReportsFolder_Click" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Reset &amp; Cache" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock x:Name="SettingsActionStatusText" Text="Clear app icon cache or restore default CleanApp settings" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="Clear icon cache" Click="ClearAppIconCache_Click" />
+                                        <Button Grid.Column="2" Content="Reset defaults" Click="ResetSettings_Click" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
-            <Grid x:Name="FilesPage" Visibility="Collapsed" Margin="20,16,20,12" RowSpacing="6">
+            <Grid x:Name="FilesPage" x:Load="False" Visibility="Collapsed" Margin="20,16,20,12" RowSpacing="6">
                 <Grid.Resources>
                     <Style TargetType="ScrollBar">
                         <Setter Property="Visibility" Value="Collapsed" />

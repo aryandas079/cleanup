@@ -67,7 +67,7 @@ public sealed partial class MainWindow
         {
             await RefreshHealthLiveOnceAsync(includeDrives: tick % 5 == 0, token);
             tick++;
-            try { await Task.Delay(2000, token); }
+            try { await Task.Delay(Math.Max(1000, AppSettingsStore.Current.LiveRefreshMs), token); }
             catch (OperationCanceledException) { return; }
         }
     }

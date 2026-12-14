@@ -90,7 +90,7 @@ public sealed partial class MainWindow
             ("Shift+Delete", "Permanent delete prompt"),
             ("Ctrl+Z / Y", "Undo / redo"));
         if (files) FilesGroup();
-        if (HealthPage.Visibility == Visibility.Visible) HealthGroup();
+        if (HealthPage?.Visibility == Visibility.Visible) HealthGroup();
         Group("Sections",
             ("Alt+1", "Dashboard"),
             ("Alt+2", "Memory"),
@@ -119,7 +119,7 @@ public sealed partial class MainWindow
             ("F5", "Refresh readings and diagnostics"),
             ("Enter / Space", "Open details or expand a section"),
             ("Esc", "Close details or collapse a section"));
-        if (HealthPage.Visibility != Visibility.Visible) HealthGroup();
+        if (HealthPage?.Visibility != Visibility.Visible) HealthGroup();
         if (!files) FilesGroup();
 
         var search = new TextBox { PlaceholderText = "Find a shortcut or action" };
@@ -211,7 +211,7 @@ public sealed partial class MainWindow
                 _ = ShowKeyboardHelp(current.Tag as string == "Files");
             return;
         }
-        if (alt && key == VirtualKey.M || !menu && key == VirtualKey.F6 && FilesPage.Visibility != Visibility.Visible)
+        if (alt && key == VirtualKey.M || !menu && key == VirtualKey.F6 && FilesPage?.Visibility != Visibility.Visible)
         {
             e.Handled = true;
             KeyboardFocus.Move(current);
@@ -224,12 +224,12 @@ public sealed partial class MainWindow
             DispatcherQueue.TryEnqueue(FocusSection);
             return;
         }
-        if (FilesPage.Visibility == Visibility.Visible)
+        if (FilesPage?.Visibility == Visibility.Visible)
         {
             FilesPage_KeyDown(sender, e);
             return;
         }
-        if (HealthPage.Visibility == Visibility.Visible)
+        if (HealthPage?.Visibility == Visibility.Visible)
         {
             if (key == VirtualKey.F5)
             {
@@ -254,19 +254,19 @@ public sealed partial class MainWindow
                 }
             }
         }
-        if (NetworkPage.Visibility == Visibility.Visible && key == VirtualKey.F5 && !e.KeyStatus.WasKeyDown)
+        if (NetworkPage?.Visibility == Visibility.Visible && key == VirtualKey.F5 && !e.KeyStatus.WasKeyDown)
         {
             RefreshNetwork_Click(this, new RoutedEventArgs());
             e.Handled = true;
             return;
         }
-        if (ApplicationsPage.Visibility == Visibility.Visible && key == VirtualKey.F5 && !e.KeyStatus.WasKeyDown)
+        if (ApplicationsPage?.Visibility == Visibility.Visible && key == VirtualKey.F5 && !e.KeyStatus.WasKeyDown)
         {
             RefreshApps_Click(this, new RoutedEventArgs());
             e.Handled = true;
             return;
         }
-        if (AutomationPage.Visibility == Visibility.Visible && key == VirtualKey.F5 && !e.KeyStatus.WasKeyDown)
+        if (AutomationPage?.Visibility == Visibility.Visible && key == VirtualKey.F5 && !e.KeyStatus.WasKeyDown)
         {
             RefreshAutomation_Click(this, new RoutedEventArgs());
             e.Handled = true;
@@ -301,13 +301,13 @@ public sealed partial class MainWindow
             }
             else KeyboardFocus.Move(current);
         }
-        else if (StoragePage.Visibility == Visibility.Visible && _activeDisk != null &&
+        else if (StoragePage?.Visibility == Visibility.Visible && _activeDisk != null &&
                  (alt && key == VirtualKey.Up || key == VirtualKey.Back))
         {
             StorageParent();
             KeyboardFocus.Move(DiskPicker);
         }
-        else if (StoragePage.Visibility == Visibility.Visible && key == VirtualKey.F5 && _storageScan == null && _activeDisk != null)
+        else if (StoragePage?.Visibility == Visibility.Visible && key == VirtualKey.F5 && _storageScan == null && _activeDisk != null)
             RefreshStorage();
         else if (ctrl || alt) return;
         else if (key is VirtualKey.Home or VirtualKey.End)

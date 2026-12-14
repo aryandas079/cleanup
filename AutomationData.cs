@@ -144,8 +144,13 @@ internal static class AutomationService
             try
             {
                 Directory.CreateDirectory(StateDirectory);
-                if (state.Logs.Count > 120)
-                    state.Logs = state.Logs.Take(120).ToList();
+                if (state.Logs.Count > 50)
+                    state.Logs = state.Logs.Take(50).ToList();
+                for (int i = 0; i < state.Logs.Count; i++)
+                {
+                    if (state.Logs[i].DetailText.Length > 700)
+                        state.Logs[i] = state.Logs[i] with { DetailText = state.Logs[i].DetailText[..700] + "\n…" };
+                }
                 File.WriteAllText(StateFile, JsonSerializer.Serialize(state, JsonOpts));
             }
             catch { }

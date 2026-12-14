@@ -23,7 +23,6 @@ public sealed partial class MainWindow
     {
         if (_automationStarted) return;
         _automationStarted = true;
-        _automationState = AutomationService.LoadState();
         _ = RunAutomationBackgroundLoopAsync(_lifetime.Token);
     }
 
@@ -32,9 +31,12 @@ public sealed partial class MainWindow
         try { await Task.Delay(TimeSpan.FromSeconds(5), token); }
         catch (OperationCanceledException) { return; }
 
+        _automationState ??= await Task.Run(AutomationService.LoadState, token);
+
         while (!token.IsCancellationRequested)
         {
-            await ExecuteDueRulesAsync(onlyDue: true, token);
+            if (AppSettingsStore.Current.EnableBackgroundAutomation)
+                await ExecuteDueRulesAsync(onlyDue: true, token);
             try { await Task.Delay(TimeSpan.FromSeconds(45), token); }
             catch (OperationCanceledException) { return; }
         }
@@ -83,7 +85,7 @@ public sealed partial class MainWindow
 
             if (targets.Count == 0)
             {
-                if (AutomationPage.Visibility == Visibility.Visible) RefreshAutomationUi();
+                if (AutomationPage?.Visibility == Visibility.Visible) RefreshAutomationUi();
                 return;
             }
 
@@ -101,7 +103,7 @@ public sealed partial class MainWindow
 
             DispatcherQueue.TryEnqueue(() =>
             {
-                if (newWarnings.Count > 0)
+                if (newWarnings.Count > 0 && AppSettingsStore.Current.ShowAutomationAlerts && AutomationAlertBanner != null)
                 {
                     var latest = newWarnings[0];
                     AutomationAlertBanner.Title = latest.RuleName;

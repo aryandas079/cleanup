@@ -101,7 +101,7 @@ public sealed partial class MainWindow
         if (_spotPane == null) return;
         ClearSpotlight();
         Spotlight.Visibility = Visibility.Collapsed;
-        if (FilesPage.Visibility == Visibility.Visible) _spotPane.FocusFiles();
+        if (FilesPage?.Visibility == Visibility.Visible) _spotPane.FocusFiles();
         _spotItems.Clear();
         _spotPane = null;
     }

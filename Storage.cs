@@ -78,6 +78,7 @@ public sealed partial class MainWindow
         var root = Path.GetPathRoot(targetPath);
         if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return;
 
+        EnsureSectionLoaded("Storage");
         _activeDisk = new DiskLocation(root)
         {
             Path = Directory.Exists(targetPath) ? Path.GetFullPath(targetPath) : root
@@ -119,12 +120,16 @@ public sealed partial class MainWindow
         });
         if (_lifetime.IsCancellationRequested) return;
         _results = null;
-        if (_activeDisk?.Root == root && _storageScan == null && StoragePage.Visibility == Visibility.Visible)
+        if (_activeDisk?.Root == root && _storageScan == null && StoragePage?.Visibility == Visibility.Visible)
             ShowStorage();
     }
 
+    private bool _storageInitialized;
+
     private void InitializeStorage()
     {
+        if (_storageInitialized || DiskPicker == null) return;
+        _storageInitialized = true;
         Closed += (_, _) => _review?.Close();
         DiskPicker.Click += (_, _) => ChooseDisk();
         StorageHome.Click += (_, _) =>

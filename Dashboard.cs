@@ -92,6 +92,7 @@ public sealed partial class MainWindow
         }
         foreach (var name in new[] { "Physical memory", "Pagefile", "System working set" })
             _meters[name] = AddMeter(MemoryRows, name, false);
+        await Task.Delay(50);
         _ = RefreshReadings(_lifetime.Token);
         _ = LoadSoftware();
         await Task.WhenAll(readers);

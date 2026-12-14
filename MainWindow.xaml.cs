@@ -18,16 +18,17 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        InitializeStorage();
         InitializeAutomationScheduler();
         _minimumWindowSize = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
-        Navigation.SelectedItem = Navigation.MenuItems[0];
+        Navigation.PaneDisplayMode = AppSettingsStore.Current.ExpandSidebarOnLaunch
+            ? NavigationViewPaneDisplayMode.Left
+            : NavigationViewPaneDisplayMode.LeftCompact;
+        ApplySavedSettingsOnStartup();
         Navigation.Loaded += (_, _) =>
         {
             if (FocusManager.GetFocusedElement(Navigation.XamlRoot) == null)
                 Navigation.Focus(FocusState.Programmatic);
         };
-        ApplyAccent();
         _uiSettings.ColorValuesChanged += OnColorsChanged;
         Closed += (_, _) =>
         {
@@ -42,46 +43,60 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(ApplyAccent);
     }
 
-    private void ApplyAccent()
+    private void EnsureSectionLoaded(string section)
     {
-        var accent = _uiSettings.GetColorValue(UIColorType.Accent);
-        var background = _uiSettings.GetColorValue(UIColorType.Background);
-        Color Tint(double strength) => Color.FromArgb(255,
-            (byte)(background.R + (accent.R - background.R) * strength),
-            (byte)(background.G + (accent.G - background.G) * strength),
-            (byte)(background.B + (accent.B - background.B) * strength));
-        var chrome = Tint(0.10);
-        var foreground = (chrome.R * 299 + chrome.G * 587 + chrome.B * 114) / 1000 >= 150
-            ? Colors.Black : Colors.White;
-        Navigation.Background = new SolidColorBrush(chrome);
-        PageBackground.Background = new SolidColorBrush(Tint(0.04));
-        var titleBar = AppWindow.TitleBar;
-        titleBar.BackgroundColor = chrome;
-        titleBar.ForegroundColor = foreground;
-        titleBar.ButtonBackgroundColor = chrome;
-        titleBar.ButtonForegroundColor = foreground;
+        switch (section)
+        {
+            case "Memory": PageBackground.FindName(nameof(MemoryPage)); break;
+            case "Storage":
+                bool needWire = StoragePage == null;
+                PageBackground.FindName(nameof(StoragePage));
+                if (needWire) InitializeStorage();
+                break;
+            case "Health":
+                PageBackground.FindName(nameof(HealthPage));
+                PageBackground.FindName(nameof(HealthActions));
+                break;
+            case "Network":
+                PageBackground.FindName(nameof(NetworkPage));
+                PageBackground.FindName(nameof(NetworkActions));
+                break;
+            case "Applications":
+                PageBackground.FindName(nameof(ApplicationsPage));
+                PageBackground.FindName(nameof(AppsActions));
+                break;
+            case "Automation":
+                PageBackground.FindName(nameof(AutomationPage));
+                PageBackground.FindName(nameof(AutomationActions));
+                break;
+            case "Settings": PageBackground.FindName(nameof(SettingsPage)); break;
+            case "About": PageBackground.FindName(nameof(AboutPage)); break;
+            case "Files": PageBackground.FindName(nameof(FilesPage)); break;
+        }
     }
 
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (args.SelectedItem is NavigationViewItem item && item.Tag is string section)
         {
+            EnsureSectionLoaded(section);
             PageTitle.Text = section == "Health" ? "System Health" : section;
             bool isFiles = section == "Files";
             PageScroll.Visibility = isFiles ? Visibility.Collapsed : Visibility.Visible;
-            FilesPage.Visibility = isFiles ? Visibility.Visible : Visibility.Collapsed;
+            if (FilesPage != null) FilesPage.Visibility = isFiles ? Visibility.Visible : Visibility.Collapsed;
             Dashboard.Visibility = section == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
-            MemoryPage.Visibility = section == "Memory" ? Visibility.Visible : Visibility.Collapsed;
-            StoragePage.Visibility = section == "Storage" ? Visibility.Visible : Visibility.Collapsed;
-            HealthPage.Visibility = section == "Health" ? Visibility.Visible : Visibility.Collapsed;
-            HealthActions.Visibility = HealthPage.Visibility;
-            NetworkPage.Visibility = section == "Network" ? Visibility.Visible : Visibility.Collapsed;
-            NetworkActions.Visibility = NetworkPage.Visibility;
-            ApplicationsPage.Visibility = section == "Applications" ? Visibility.Visible : Visibility.Collapsed;
-            AppsActions.Visibility = ApplicationsPage.Visibility;
-            AutomationPage.Visibility = section == "Automation" ? Visibility.Visible : Visibility.Collapsed;
-            AutomationActions.Visibility = AutomationPage.Visibility;
-            AboutPage.Visibility = section == "About" ? Visibility.Visible : Visibility.Collapsed;
+            if (MemoryPage != null) MemoryPage.Visibility = section == "Memory" ? Visibility.Visible : Visibility.Collapsed;
+            if (StoragePage != null) StoragePage.Visibility = section == "Storage" ? Visibility.Visible : Visibility.Collapsed;
+            if (HealthPage != null) HealthPage.Visibility = section == "Health" ? Visibility.Visible : Visibility.Collapsed;
+            if (HealthActions != null) HealthActions.Visibility = HealthPage?.Visibility ?? Visibility.Collapsed;
+            if (NetworkPage != null) NetworkPage.Visibility = section == "Network" ? Visibility.Visible : Visibility.Collapsed;
+            if (NetworkActions != null) NetworkActions.Visibility = NetworkPage?.Visibility ?? Visibility.Collapsed;
+            if (ApplicationsPage != null) ApplicationsPage.Visibility = section == "Applications" ? Visibility.Visible : Visibility.Collapsed;
+            if (AppsActions != null) AppsActions.Visibility = ApplicationsPage?.Visibility ?? Visibility.Collapsed;
+            if (AutomationPage != null) AutomationPage.Visibility = section == "Automation" ? Visibility.Visible : Visibility.Collapsed;
+            if (AutomationActions != null) AutomationActions.Visibility = AutomationPage?.Visibility ?? Visibility.Collapsed;
+            if (SettingsPage != null) SettingsPage.Visibility = section == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+            if (AboutPage != null) AboutPage.Visibility = section == "About" ? Visibility.Visible : Visibility.Collapsed;
             if (section == "Memory") ShowMemory();
             else StopMemory();
             if (section == "Storage") ShowStorage();
@@ -92,6 +107,7 @@ public sealed partial class MainWindow : Window
             else StopNetwork();
             if (section == "Applications") ShowApplications();
             if (section == "Automation") ShowAutomation();
+            if (section == "Settings") ShowSettings();
             if (isFiles) InitializeExplorer();
             else CloseSpotlight();
             PageScroll.ChangeView(null, 0, null, true);
