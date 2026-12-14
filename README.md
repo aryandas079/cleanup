@@ -1,44 +1,70 @@
+<div align="center">
+
+<img src="Assets/Store/Square44x44Logo.scale-200.png" width="72" alt="CleanApp logo">
+
 # CleanApp
 
-A Windows app for freeing disk space safely and keeping an eye on the system. Built with WinUI 3 and .NET 10.
+**Free up disk space safely and see what your PC is really doing.**
 
-## What it does
+A clean, fast, open-source cleaner, file manager and system monitor for Windows.
 
-- **Storage**: scan a drive, see what takes the space, and compare with the previous scan (**What changed?**).
-- **Clean up**: review suggested files, run **Simulate** to see what would be freed, then clean up. Files that another app or an installed program depends on are left out automatically.
-- **Recovery**: cleaned files are kept for 7 days and can be restored. You can choose to skip Recovery and free the space immediately; the app asks first.
-- **Files**: a full file manager with tabs, panes, previews and search, including plain-language search such as `videos over 2GB older than 6 months`. See [EXPLORER.md](EXPLORER.md).
-- **Memory, System Health, Network**: live readings, drive health, power and drivers, a speed test, and a **Timeline** of installs, cleanups, crashes and slow boots.
-- **Applications**: installed apps, updates via winget, startup items, leftovers, and an app's **footprint** across every drive.
-- **Automation**: simple rules such as low-storage and high-RAM alerts.
-- **Ctrl+K** searches everything: sections, actions, drives and apps.
+[![Release](https://img.shields.io/github/v/release/aryandas079/cleanup)](https://github.com/aryandas079/cleanup/releases)
+[![License](https://img.shields.io/github/license/aryandas079/cleanup)](LICENSE)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![WinUI 3](https://img.shields.io/badge/UI-WinUI%203-2E6B47)
+[![Stars](https://img.shields.io/github/stars/aryandas079/cleanup?style=social)](https://github.com/aryandas079/cleanup/stargazers)
 
-## Requirements
+<img src="docs/images/dashboard.png" width="900" alt="CleanApp home screen with system overview, memory and storage">
 
-- Windows 10 version 1809 (build 17763) or later, x64 or ARM64.
-- Runs without administrator rights. **Restart as administrator** (Settings or Ctrl+K) reaches protected folders and more hardware details. The Store version does not offer it.
+</div>
 
-## Build
+## Why CleanApp
 
-Visual Studio 2026 (or its Build Tools) with the Windows App SDK workload:
+- **Cleaning you can undo.** Cleaned files wait in **Recovery** for 7 days. **Simulate** shows what would be freed before anything is touched.
+- **Guard rails.** Critical Windows processes and system files are refused. Important ones ask first.
+- **Fast search.** Find files across every drive, in plain words if you like: `videos over 2GB older than 6 months`.
+- **Private.** No account, no ads, no telemetry. See the [privacy policy](PRIVACY.md).
+
+## Features
+
+| Area | What you get |
+| --- | --- |
+| **Storage** | See what takes the space, compare with the last scan (**What changed?**), review and clean up |
+| **Files** | Tabs, panes, instant search, and a Space-bar preview with Markdown and code highlighting ([guide](EXPLORER.md)) |
+| **Memory** | Live usage, biggest consumers, safe **End task** |
+| **System Health** | Drives, battery, drivers, crash history and a **Timeline** of what happened on your PC |
+| **Network** | Live speeds, Wi-Fi, usage by app, speed test |
+| **Applications** | Uninstall, updates through winget, startup items, leftovers, per-app disk footprint |
+| **Automation** | Low-storage and high-memory alerts, optional scheduled tidy-ups |
+| **Ctrl+K** | Search every section and action |
+
+<details>
+<summary>Dark theme</summary>
+
+<img src="docs/images/dashboard-dark.png" width="900" alt="CleanApp home screen in the dark theme">
+
+</details>
+
+## Get it
+
+There is no prebuilt download yet, and a Microsoft Store release is being prepared. To build it yourself you need Visual Studio 2026 (or Build Tools) with the Windows App SDK workload:
 
 ```powershell
-& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CleanApp.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
+git clone https://github.com/aryandas079/cleanup
 ```
 
-The output in `bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\` is self-contained (it includes .NET): copy the whole folder and run `cleanup.exe`.
+```powershell
+cd cleanup; & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CleanApp.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
+```
 
-For the Microsoft Store upload (x64 and ARM64), run `build-store.ps1` and see [STORE.md](STORE.md).
+Then run `cleanup.exe` from `bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`. .NET is included in the output.
 
-The version lives in `CleanApp.csproj` (`Version`, `FileVersion`) and in `Package.appxmanifest` for the Store package.
+**Requirements:** Windows 10 version 1809 or later, x64 or ARM64. It runs without administrator rights; **Restart as administrator** reaches protected folders.
 
 ## Tests
 
-The UI tests drive the app with Windows UI Automation from Windows PowerShell 5.1. Build into `bin\ExplorerTest`, keep the test window in the foreground, then run them:
-
-```powershell
-& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CleanApp.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:OutDir=bin\ExplorerTest\
-```
+The UI tests use Windows UI Automation from Windows PowerShell 5.1. Build into `bin\ExplorerTest` (add `/p:OutDir=bin\ExplorerTest\` to the command above), keep the test window in the foreground, then:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File Tests\Features.UI.ps1
@@ -48,19 +74,25 @@ powershell -ExecutionPolicy Bypass -File Tests\Features.UI.ps1
 powershell -ExecutionPolicy Bypass -File Tests\Explorer.UI.ps1 -Keyboard
 ```
 
-## Where data is kept
+## Where your data is kept
 
-Everything stays on this PC, under `%LOCALAPPDATA%\CleanApp`:
+Everything stays on your PC, under `%LOCALAPPDATA%\CleanApp`:
 
 | Folder | Contents |
 | --- | --- |
 | `History` | Scan summaries used by **What changed?** (last 8 per drive) |
-| `Recovery` | Cleaned files from the system drive, deleted after 7 days. Other drives use a hidden `.cleanup\Recovery` folder at their root. |
-| `FileIndex` | The Files search index (names, folders, sizes and dates) |
-| `logs` | `app.log`, a local error log (rolls over at 1 MB). Open it from **About > Logs**. |
+| `Recovery` | Cleaned files from the system drive, deleted after 7 days. Other drives use a hidden `.cleanup\Recovery` folder. |
+| `FileIndex` | The search index (names, folders, sizes and dates) |
+| `logs` | `app.log`, a local error log. Open it from **About > Logs**. |
 
-The Store version keeps these in its package folder, and keeps system-drive Recovery in `%USERPROFILE%\.cleanup\Recovery` so uninstalling does not destroy recoverable files. See [PRIVACY.md](PRIVACY.md).
+The Store version keeps these in its package folder, and system-drive Recovery in `%USERPROFILE%\.cleanup\Recovery`.
+
+## Contributing
+
+Bug reports and ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in [SECURITY.md](SECURITY.md).
+
+**If CleanApp is useful to you, [give it a star](https://github.com/aryandas079/cleanup). It helps other people find it.**
 
 ## License
 
-Apache 2.0. See [LICENSE](LICENSE).
+[Apache 2.0](LICENSE) © Aryan Das

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 - 2026-12-14
 
 ### Added
 - **Ctrl+K** "Search everything" palette for sections, actions, drives and apps.
