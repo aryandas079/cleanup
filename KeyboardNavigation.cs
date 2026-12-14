@@ -97,7 +97,10 @@ public sealed partial class MainWindow
             ("Alt+3", "Storage"),
             ("Alt+4", "Files"),
             ("Alt+5", "System Health"),
-            ("Alt+6", "About"),
+            ("Alt+6", "Network"),
+            ("Alt+7", "Applications"),
+            ("Alt+8", "Automation"),
+            ("Alt+9", "Settings"),
             ("Ctrl+PgUp / PgDn", "Previous / next section"),
             ("Alt+M", "Focus the section menu"),
             ("Right arrow", "Enter a page from the menu"),
@@ -192,7 +195,7 @@ public sealed partial class MainWindow
         var key = e.Key;
         int index = Navigation.MenuItems.IndexOf(current);
         int target = -1;
-        if (alt && key is >= VirtualKey.Number1 and <= VirtualKey.Number6)
+        if (alt && key is >= VirtualKey.Number1 and <= VirtualKey.Number9)
             target = (int)key - (int)VirtualKey.Number1;
         else if (ctrl && key is VirtualKey.PageUp or VirtualKey.PageDown)
             target = (index + Navigation.MenuItems.Count + (key == VirtualKey.PageUp ? -1 : 1)) % Navigation.MenuItems.Count;

@@ -50,6 +50,9 @@ public sealed partial class MainWindow
         return new Button { Style = (Style)PageBackground.Resources["SummaryButton"], Content = content };
     }
 
+    private static string Percent(double value) =>
+        value > 0 && value < 0.1 ? "<0.1%" : $"{value:0.#}%";
+
     private void Dashboard_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         bool wide = e.NewSize.Width >= 850;
@@ -151,7 +154,7 @@ public sealed partial class MainWindow
             if (m.Total > 0)
             {
                 bool system = m.Name == "System working set";
-                details.Add(new(system ? "Share of physical RAM" : "Usage", $"{m.Percent:0.000}%"));
+                details.Add(new(system ? "Share of physical RAM" : "Usage", Percent(m.Percent)));
                 details.Add(new("In use", Size(m.Used)));
                 if (!system) details.Add(new("Available", Size(m.Free)));
                 details.Add(new(system ? "Total physical RAM" : disk ? "Total mounted capacity" : "Total", Size(m.Total)));
@@ -174,7 +177,7 @@ public sealed partial class MainWindow
             else title.Text = m.Name;
             value.Text = m.Total == 0 ? disk ? "No mounted volume" : "Unavailable"
                 : disk ? $"{Size(m.Free)} free of {Size(m.Total)}"
-                : $"{Size(m.Used)}   ·   {m.Percent:0.0##}%";
+                : $"{Size(m.Used)}   ·   {Percent(m.Percent)}";
             ToolTipService.SetToolTip(button, m.Name + "   " + value.Text);
         };
     }

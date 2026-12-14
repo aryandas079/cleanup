@@ -26,6 +26,8 @@ public sealed partial class MainWindow : Window
         InitializeStorage();
         InitializeAutomationScheduler();
         InitializeInsights();
+        var version = typeof(App).Assembly.GetName().Version;
+        AboutVersionText.Text = version == null ? "" : $"Version {version.Major}.{version.Minor}.{version.Build}";
         _minimumWindowSize = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
         Navigation.PaneDisplayMode = AppSettingsStore.Current.ExpandSidebarOnLaunch
             ? NavigationViewPaneDisplayMode.Left
@@ -43,6 +45,33 @@ public sealed partial class MainWindow : Window
             _minimumWindowSize.Remove();
             _lifetime.Cancel();
         };
+    }
+
+    // Roomier margins on wide windows, tighter ones on narrow windows; content stays centred under MaxWidth.
+    private void PageScroll_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double w = e.NewSize.Width;
+        double side = w < 720 ? 16 : w < 1100 ? 32 : 48;
+        PageContent.Margin = new Thickness(side, w < 720 ? 20 : 32, side, 40);
+    }
+
+    // When the storage header is narrow the action buttons move under the path instead of squeezing it.
+    private void StorageHeader_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool narrow = e.NewSize.Width < 760;
+        Grid.SetRow(StorageHeaderActions, narrow ? 1 : 0);
+        Grid.SetColumn(StorageHeaderActions, narrow ? 0 : 2);
+        Grid.SetColumnSpan(StorageHeaderActions, narrow ? 3 : 1);
+    }
+
+    private void OpenLogs_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(AppLog.Folder);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppLog.Folder) { UseShellExecute = true });
+        }
+        catch (Exception ex) { AppLog.Error(ex, "Open log folder"); }
     }
 
     private void OnColorsChanged(UISettings sender, object args)

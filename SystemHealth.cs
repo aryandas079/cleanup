@@ -40,8 +40,8 @@ public sealed partial class MainWindow
         bool compact = e.NewSize.Width < 780;
         if (compact == _healthCompact) return;
         _healthCompact = compact;
-        HealthOverview.ColumnSpacing = compact ? 0 : 10;
-        HealthOverview.RowSpacing = compact ? 10 : 0;
+        HealthOverview.ColumnSpacing = compact ? 0 : 16;
+        HealthOverview.RowSpacing = compact ? 16 : 0;
         if (_lastDrives.Count > 0) RenderSsdCard(_lastDrives);
         if (_lastPower != null) RenderPowerSection(_lastPower);
         HealthRightColumn.Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
@@ -88,7 +88,7 @@ public sealed partial class MainWindow
         catch (Exception ex)
         {
             if (token.IsCancellationRequested) return;
-            Debug.WriteLine(ex);
+            AppLog.Error(ex, "Health reading");
             unavailable();
         }
     }
@@ -557,7 +557,7 @@ public sealed partial class MainWindow
             {
                 if (!string.IsNullOrEmpty(htmlPath) && Process.Start(new ProcessStartInfo(htmlPath) { UseShellExecute = true }) != null) return;
             }
-            catch (Exception ex) { Debug.WriteLine(ex); }
+            catch (Exception ex) { AppLog.Error(ex, "Open battery report"); }
             await Report("Battery report", "Windows could not open the battery report.");
         }
     }

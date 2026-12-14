@@ -402,15 +402,15 @@ internal static class NetworkService
         // Phase 2: Download throughput (~20 MB stream from Cloudflare / fallback)
         double downMbps = await MeasureDownloadAsync(mbps =>
         {
-            progress.Report(new SpeedTestProgress("Download", 55, pingMs, mbps, null, $"Downloading… {mbps:0.1} Mbps"));
+            progress.Report(new SpeedTestProgress("Download", 55, pingMs, mbps, null, $"Downloading… {mbps:0.0} Mbps"));
         }, ct);
 
-        progress.Report(new SpeedTestProgress("Download", 65, pingMs, downMbps, null, $"Download {downMbps:0.1} Mbps  ·  Testing upload speed…"));
+        progress.Report(new SpeedTestProgress("Download", 65, pingMs, downMbps, null, $"Download {downMbps:0.0} Mbps  ·  Testing upload speed…"));
 
         // Phase 3: Upload throughput (~8 MB payload)
         double upMbps = await MeasureUploadAsync(mbps =>
         {
-            progress.Report(new SpeedTestProgress("Upload", 90, pingMs, downMbps, mbps, $"Uploading… {mbps:0.1} Mbps"));
+            progress.Report(new SpeedTestProgress("Upload", 90, pingMs, downMbps, mbps, $"Uploading… {mbps:0.0} Mbps"));
         }, ct);
 
         progress.Report(new SpeedTestProgress("Complete", 100, pingMs, downMbps, upMbps,

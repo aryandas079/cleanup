@@ -389,8 +389,8 @@ public sealed partial class MainWindow
             NetworkSpeedTestBar.Value = p.ProgressPercent;
             NetworkSpeedTestStatus.Text = p.StatusMessage;
             if (p.PingMs.HasValue) SpeedTestPingText.Text = $"{p.PingMs:0.#} ms";
-            if (p.DownloadMbps.HasValue) SpeedTestDownText.Text = $"{p.DownloadMbps:0.1} Mbps";
-            if (p.UploadMbps.HasValue) SpeedTestUpText.Text = $"{p.UploadMbps:0.1} Mbps";
+            if (p.DownloadMbps.HasValue) SpeedTestDownText.Text = $"{p.DownloadMbps:0.0} Mbps";
+            if (p.UploadMbps.HasValue) SpeedTestUpText.Text = $"{p.UploadMbps:0.0} Mbps";
         });
 
         try

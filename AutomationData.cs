@@ -361,8 +361,8 @@ internal static class AutomationService
         var ram = SystemData.Physical();
         bool triggered = ram.Percent >= thresholdPct;
         string summary = triggered
-            ? $"High RAM alert: {ram.Percent:0.1}% used ({SystemData.Size(ram.Used)} / {SystemData.Size(ram.Total)})"
-            : $"RAM usage normal: {ram.Percent:0.1}% ({SystemData.Size(ram.Free)} free)";
+            ? $"High RAM alert: {ram.Percent:0.0}% used ({SystemData.Size(ram.Used)} / {SystemData.Size(ram.Total)})"
+            : $"RAM usage normal: {ram.Percent:0.0}% ({SystemData.Size(ram.Free)} free)";
         rule.LastStatus = summary;
         return (new AutomationLogEntry(now, rule.Id, rule.Name, triggered ? "Warning" : "Success", summary,
             $"Consumed: {SystemData.Size(ram.Used)}\nAvailable: {SystemData.Size(ram.Free)}\nTotal: {SystemData.Size(ram.Total)}"), 0);
@@ -564,9 +564,9 @@ internal static class AutomationService
         sb.AppendLine($"<tr><td>Processor</td><td>{Enc(cpuGpu.CpuName)} ({cpuGpu.PhysicalCores}C/{cpuGpu.LogicalProcessors}T, {(cpuGpu.CpuTempC.HasValue ? $"{cpuGpu.CpuTempC:0.0} °C" : "Sensor N/A")})</td></tr>");
         foreach (var g in cpuGpu.Gpus)
             sb.AppendLine($"<tr><td>GPU</td><td>{Enc(g.Name)} ({(g.TempC.HasValue ? $"{g.TempC:0.0} °C" : "Active")})</td></tr>");
-        sb.AppendLine($"<tr><td>Memory</td><td>{SystemData.Size(ram.Used)} / {SystemData.Size(ram.Total)} ({ram.Percent:0.1}%)</td></tr>");
+        sb.AppendLine($"<tr><td>Memory</td><td>{SystemData.Size(ram.Used)} / {SystemData.Size(ram.Total)} ({ram.Percent:0.0}%)</td></tr>");
         if (bat.HasBattery)
-            sb.AppendLine($"<tr><td>Battery</td><td>{bat.ChargePercent}% ({Enc(bat.StatusText)}, Health {(bat.HealthPercent.HasValue ? $"{bat.HealthPercent:0.1}%" : "N/A")}, {bat.CycleCount} cycles)</td></tr>");
+            sb.AppendLine($"<tr><td>Battery</td><td>{bat.ChargePercent}% ({Enc(bat.StatusText)}, Health {(bat.HealthPercent.HasValue ? $"{bat.HealthPercent:0.0}%" : "N/A")}, {bat.CycleCount} cycles)</td></tr>");
         sb.AppendLine("</table></div>");
 
         sb.AppendLine("<div class=\"card\"><h2>Storage Drives</h2><table><tr><th>Drive</th><th>Interface</th><th>Size</th><th>Health</th></tr>");

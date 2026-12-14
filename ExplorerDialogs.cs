@@ -446,14 +446,18 @@ internal static class ExplorerDialogs
             list.Items.Clear();
             foreach (var item in visible.Take(120))
             {
-                var row = new Grid { ColumnSpacing = 10, Padding = new Thickness(4, 3, 4, 3), Tag = item };
+                var row = new Grid { ColumnSpacing = 12, Padding = new Thickness(6, 8, 6, 8), Tag = item };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var icon = new FontIcon { Glyph = item.Glyph, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
-                var textStack = new StackPanel { Spacing = 1 };
-                textStack.Children.Add(new TextBlock { Text = item.Title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 13 });
+                // One line per row keeps the list calm; the longer hint is a tooltip and still searchable.
+                var textStack = new TextBlock { Text = item.Title, FontSize = 14, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
                 if (!string.IsNullOrEmpty(item.Subtitle))
-                    textStack.Children.Add(new TextBlock { Text = item.Subtitle, FontSize = 11, Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis });
+                {
+                    ToolTipService.SetToolTip(row, item.Subtitle);
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(row, item.Subtitle);
+                }
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(row, item.Title);
                 Grid.SetColumn(icon, 0);
                 Grid.SetColumn(textStack, 1);
                 row.Children.Add(icon);

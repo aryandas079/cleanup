@@ -108,7 +108,7 @@ public sealed partial class CleanupWindow : Window
         _batch?.Cancel();
         if (_path != path || _index != index)
         {
-            Notice.Text = "Cleaned files stay in Recovery for 7 days, then they are deleted for good.";
+            Notice.Text = "";
             _items = [];
             Candidates.ItemsSource = null;
             Category.SelectedIndex = 0;
@@ -207,7 +207,7 @@ public sealed partial class CleanupWindow : Window
             {
                 Busy.IsIndeterminate = wasIndeterminate;
                 if (!wasIndeterminate && _batch == null) Busy.Visibility = Visibility.Collapsed;
-                Notice.Text = "Cleaned files stay in Recovery for 7 days, then they are deleted for good.";
+                Notice.Text = "";
             }
         }
     }

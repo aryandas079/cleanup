@@ -15,7 +15,7 @@
             <TextBlock x:Name="Location" IsTextSelectionEnabled="True" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
             <InfoBar x:Name="AdminNotice" Severity="Informational" IsOpen="False" IsClosable="True"
                      Title="Standard permissions"
-                     Message="Protected system and Program Files folders (such as EdgeCore or Windows Temp) may require administrator rights to scan and delete.">
+                     Message="Some protected folders need administrator rights.">
                 <InfoBar.ActionButton>
                     <Button Content="Restart as administrator" Click="Elevate_Click"/>
                 </InfoBar.ActionButton>
@@ -36,7 +36,10 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="Summary" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock x:Name="Summary" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <local:InfoTip Text="Cleaned files go to Recovery for 7 days so you can restore them, then they are deleted for good. Files that other apps may need are left out automatically."/>
+                </StackPanel>
                 <Button x:Name="SimulateButton" Grid.Column="1" Content="Simulate" Click="Simulate_Click" IsEnabled="False"
                         ToolTipService.ToolTip="Estimate the space a cleanup frees, without deleting anything"/>
                 <Button x:Name="DeleteAll" Grid.Column="2" Click="DeleteAll_Click" IsEnabled="False" Style="{ThemeResource AccentButtonStyle}">
@@ -80,6 +83,6 @@
                 <TextBlock x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </Grid>
         </Border>
-        <TextBlock Grid.Row="4" x:Name="Notice" Text="Cleaned files stay in Recovery for 7 days, then they are deleted for good." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
+        <TextBlock Grid.Row="4" x:Name="Notice" Text="" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
     </Grid>
 </Window>

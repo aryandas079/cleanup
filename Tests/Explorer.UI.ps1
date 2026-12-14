@@ -73,10 +73,11 @@ try {
     Write-Output 'PASS expandable filters'
     if ($Keyboard) {
         Add-Type -AssemblyName System.Windows.Forms
-        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class ExplorerWindowCheck { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }'
+        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class ExplorerWindowCheck { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e); public static void Front(IntPtr h) { keybd_event(0x12, 0, 0, IntPtr.Zero); keybd_event(0x12, 0, 2, IntPtr.Zero); SetForegroundWindow(h); } }'
         function Send-ExplorerKey([string]$keys) {
             if ($process.HasExited) { throw "App exited before $keys with $($process.ExitCode)" }
-            if ([ExplorerWindowCheck]::GetForegroundWindow() -ne $process.MainWindowHandle) {
+            for ($try = 0; $try -lt 10 -and [ExplorerWindowCheck]::GetForegroundWindow() -ne $process.MainWindowHandle; $try++) {
+                [ExplorerWindowCheck]::Front($process.MainWindowHandle)
                 Start-Sleep -Milliseconds 500
             }
             if ([ExplorerWindowCheck]::GetForegroundWindow() -ne $process.MainWindowHandle) { throw "Test window lost focus before $keys" }
@@ -110,7 +111,7 @@ try {
         Send-ExplorerKey '%5'
         if ((Find-ExplorerControl PageTitle).Current.Name -ne 'System Health') { throw 'Health navigation failed' }
         Send-ExplorerKey '%6'
-        if ((Find-ExplorerControl PageTitle).Current.Name -ne 'About') { throw 'About navigation failed' }
+        if ((Find-ExplorerControl PageTitle).Current.Name -ne 'Network') { throw 'Network navigation failed' }
         Send-ExplorerKey '^{PGUP}'
         if ((Find-ExplorerControl PageTitle).Current.Name -ne 'System Health') { throw 'Health return failed' }
         Send-ExplorerKey '^{PGUP}'

@@ -7,7 +7,11 @@ public partial class App : Application
 {
     private MainWindow? _window;
 
-    public App() => InitializeComponent();
+    public App()
+    {
+        AppLog.Install(this);
+        InitializeComponent();
+    }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {

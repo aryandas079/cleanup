@@ -39,7 +39,7 @@
                     <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
                     <Setter Property="BorderThickness" Value="1" />
                     <Setter Property="CornerRadius" Value="12" />
-                    <Setter Property="Padding" Value="14,14,14,12" />
+                    <Setter Property="Padding" Value="22,20,22,20" />
                 </Style>
                 <Style x:Key="SectionTitle" TargetType="TextBlock">
                     <Setter Property="FontSize" Value="18" />
@@ -56,8 +56,8 @@
                     <Setter Property="Padding" Value="8,4" />
                 </Style>
             </Grid.Resources>
-            <ScrollViewer x:Name="PageScroll" XYFocusKeyboardNavigation="Enabled" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="32,28,32,32" Spacing="18">
+            <ScrollViewer x:Name="PageScroll" SizeChanged="PageScroll_SizeChanged" XYFocusKeyboardNavigation="Enabled" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="PageContent" Margin="40,32,40,40" Spacing="24" MaxWidth="1320">
                     <Grid>
                         <TextBlock x:Name="PageTitle" ToolTipService.ToolTip="Keyboard shortcuts (F1)" Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
                         <StackPanel x:Name="HealthActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
@@ -84,7 +84,7 @@
                             </Button>
                         </StackPanel>
                     </Grid>
-                    <StackPanel x:Name="MemoryPage" Visibility="Collapsed" Spacing="16">
+                    <StackPanel x:Name="MemoryPage" Visibility="Collapsed" Spacing="20">
                         <Border Style="{StaticResource PanelStyle}" Padding="20,18">
                             <StackPanel Spacing="14">
                                 <Grid ColumnSpacing="16">
@@ -117,8 +117,11 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="3" VerticalAlignment="Center">
-                                    <TextBlock Text="Trim system memory" FontWeight="SemiBold" FontSize="15" />
-                                    <TextBlock x:Name="TrimStatus" Text="Release unused working sets, modified pages, and standby cache to free maximum RAM."
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="Trim system memory" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                                        <local:InfoTip Text="Releases unused working sets, modified pages and standby cache to free as much RAM as possible." />
+                                    </StackPanel>
+                                    <TextBlock x:Name="TrimStatus" Text=""
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Button x:Name="TrimMemoryButton" Grid.Column="1" Click="TrimMemory_Click"
@@ -131,7 +134,7 @@
                             </Grid>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="StoragePage" Visibility="Collapsed" Spacing="16">
+                    <StackPanel x:Name="StoragePage" Visibility="Collapsed" Spacing="20">
                         <Button x:Name="DiskPicker"
                                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -154,22 +157,26 @@
                         </Button>
                         <Border x:Name="UsageCard" Style="{StaticResource PanelStyle}" Visibility="Collapsed">
                             <StackPanel Spacing="12">
-                                <Grid ColumnSpacing="12">
+                                <Grid x:Name="StorageHeader" ColumnSpacing="12" RowSpacing="12" SizeChanged="StorageHeader_SizeChanged">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Button x:Name="StorageHome" Content="Home" ToolTipService.ToolTip="Go to the root of this disk" />
                                         <Button x:Name="StorageUp" Content="Up" ToolTipService.ToolTip="Go up one folder" />
                                     </StackPanel>
                                     <TextBlock x:Name="StoragePath" Grid.Column="1" Style="{StaticResource SectionTitle}" TextTrimming="CharacterEllipsis" />
-                                    <Button x:Name="ReviewFolderButton" Grid.Column="2" Content="Clean up this folder" Click="ReviewDirectory_Click" Visibility="Collapsed" />
-                                    <Button x:Name="ReviewDriveButton" Grid.Column="3" Content="Clean up entire drive" Click="ReviewDrive_Click" Style="{ThemeResource AccentButtonStyle}" />
-                                    <Button Grid.Column="4" x:Name="StorageRefresh" Content="Refresh" />
+                                    <StackPanel x:Name="StorageHeaderActions" Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                                        <Button x:Name="ReviewFolderButton" Content="Clean up this folder" Click="ReviewDirectory_Click" Visibility="Collapsed" />
+                                        <Button x:Name="ReviewDriveButton" Content="Clean up entire drive" Click="ReviewDrive_Click" Style="{ThemeResource AccentButtonStyle}" />
+                                        <Button x:Name="StorageRefresh" Content="Refresh" />
+                                    </StackPanel>
                                 </Grid>
                                 <TextBlock x:Name="StorageStatus" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <StackPanel x:Name="StorageInsights" Orientation="Horizontal" Spacing="2" Margin="-11,-8,0,-6">
@@ -186,8 +193,8 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="Dashboard" Spacing="16" SizeChanged="Dashboard_SizeChanged" Loaded="Dashboard_Loaded">
-                        <Grid RowSpacing="16" ColumnSpacing="16">
+                    <StackPanel x:Name="Dashboard" Spacing="20" SizeChanged="Dashboard_SizeChanged" Loaded="Dashboard_Loaded">
+                        <Grid RowSpacing="20" ColumnSpacing="20">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition x:Name="RightColumn" Width="0.92*" />
@@ -217,7 +224,7 @@
                                     <Grid Grid.Row="1" x:Name="HardwareRows" />
                                 </Grid>
                             </Border>
-                            <Grid x:Name="ResourcesColumn" Grid.Column="1" RowSpacing="16">
+                            <Grid x:Name="ResourcesColumn" Grid.Column="1" RowSpacing="20">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
@@ -266,13 +273,15 @@
                                     </Grid>
                                 </Button>
                                 <StackPanel x:Name="AppPanel" Visibility="Collapsed" Spacing="8" Margin="9,12,9,6">
-                                    <TextBlock Text="Days since the last launch recorded by Windows for this account. Other launches can be missed. Unknown dates are listed separately." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
                                     <ComboBox x:Name="AppAge" AutomationProperties.Name="Last recorded launch" SelectedIndex="0" SelectionChanged="AppFilter_Changed">
                                         <x:String>30+ days ago</x:String>
                                         <x:String>90+ days ago</x:String>
                                         <x:String>All recorded launches</x:String>
                                         <x:String>Unknown dates</x:String>
                                     </ComboBox>
+                                    <local:InfoTip Text="Days since the last launch recorded by Windows for this account. Other launches can be missed. Unknown dates are listed separately." />
+                                    </StackPanel>
                                     <StackPanel x:Name="AppResults" Spacing="8" />
                                 </StackPanel>
                             </StackPanel>
@@ -295,8 +304,6 @@
                                     </Grid>
                                 </Button>
                                 <StackPanel x:Name="TipsPanel" Visibility="Collapsed" Margin="9,12,9,6" Spacing="10">
-                                    <TextBlock Text="Check backups before removing duplicates. Uninstall software through Settings and leave system folders intact. Folder sizes include their contents." TextWrapping="Wrap" />
-                                    <TextBlock Text="Activity is estimated from the latest file access or edit. Windows can delay or disable access dates. The scan skips links, offline items and inaccessible paths." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <ComboBox x:Name="Kind" AutomationProperties.Name="Item type" SelectedIndex="0" SelectionChanged="FileFilter_Changed">
                                             <x:String>Files &amp; folders</x:String><x:String>Files</x:String><x:String>Folders</x:String>
@@ -307,6 +314,7 @@
                                         <ComboBox x:Name="Age" AutomationProperties.Name="Last activity" SelectedIndex="1" SelectionChanged="FileFilter_Changed">
                                             <x:String>Any age</x:String><x:String>30+ days</x:String><x:String>90+ days</x:String><x:String>1+ year</x:String>
                                         </ComboBox>
+                                        <local:InfoTip Text="Check backups before removing duplicates. Uninstall software through Settings and leave system folders intact. Folder sizes include their contents. Activity is estimated from the latest file access or edit, and Windows can delay or turn off access dates. The scan skips links, offline items and folders it cannot read." />
                                     </StackPanel>
                                     <Grid ColumnSpacing="8">
                                         <Grid.ColumnDefinitions>
@@ -320,8 +328,8 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="HealthPage" Visibility="Collapsed" Spacing="10" SizeChanged="HealthPage_SizeChanged">
-                        <Grid x:Name="HealthOverview" ColumnSpacing="10">
+                    <StackPanel x:Name="HealthPage" Visibility="Collapsed" Spacing="20" SizeChanged="HealthPage_SizeChanged">
+                        <Grid x:Name="HealthOverview" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.45*" />
                                 <ColumnDefinition x:Name="HealthRightColumn" Width="*" />
@@ -412,7 +420,6 @@
                                 </Button>
                                 <StackPanel x:Name="HealthPowerPanel" Visibility="Collapsed" Spacing="10" Margin="9,10,9,6">
                                     <Grid x:Name="HealthPowerMetricsGrid" ColumnSpacing="12" RowSpacing="8" />
-                                    <TextBlock Text="Top active processes (CPU &amp; working set)" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,4,0,0" />
                                     <StackPanel x:Name="HealthPowerProcessRows" Spacing="8" />
                                 </StackPanel>
                                 <Border Height="1" Margin="12,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
@@ -512,8 +519,8 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="NetworkPage" Visibility="Collapsed" Spacing="16" SizeChanged="NetworkPage_SizeChanged">
-                        <Grid RowSpacing="16" ColumnSpacing="16">
+                    <StackPanel x:Name="NetworkPage" Visibility="Collapsed" Spacing="20" SizeChanged="NetworkPage_SizeChanged">
+                        <Grid RowSpacing="20" ColumnSpacing="20">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition x:Name="NetworkRightColumn" Width="0.92*" />
@@ -544,13 +551,13 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="10" Padding="14,12">
+                                        <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="10" Padding="18,16">
                                             <StackPanel Spacing="4">
                                                 <TextBlock Text="Download" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
                                                 <TextBlock x:Name="NetworkDownSpeedText" Text="0 Kbps" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="10" Padding="14,12">
+                                        <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="10" Padding="18,16">
                                             <StackPanel Spacing="4">
                                                 <TextBlock Text="Upload" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
                                                 <TextBlock x:Name="NetworkUpSpeedText" Text="0 Kbps" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -561,7 +568,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <Grid x:Name="NetworkRightColumnPanel" Grid.Column="1" RowSpacing="16">
+                            <Grid x:Name="NetworkRightColumnPanel" Grid.Column="1" RowSpacing="20">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
@@ -632,7 +639,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Spacing="2" VerticalAlignment="Center">
                                         <TextBlock Text="Speed Test" Style="{StaticResource SectionTitle}" />
-                                        <TextBlock x:Name="NetworkSpeedTestStatus" Text="Measure latency, download, and upload throughput." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="NetworkSpeedTestStatus" Text="Latency, download and upload" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <Button x:Name="NetworkSpeedTestButton" Grid.Column="1" Click="RunSpeedTest_Click" Style="{ThemeResource AccentButtonStyle}" Padding="16,9" VerticalAlignment="Center">
                                         <TextBlock x:Name="NetworkSpeedTestLabel" Text="Run test" />
@@ -715,8 +722,8 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="ApplicationsPage" Visibility="Collapsed" Spacing="16" SizeChanged="ApplicationsPage_SizeChanged">
-                        <Grid RowSpacing="16" ColumnSpacing="16">
+                    <StackPanel x:Name="ApplicationsPage" Visibility="Collapsed" Spacing="20" SizeChanged="ApplicationsPage_SizeChanged">
+                        <Grid RowSpacing="20" ColumnSpacing="20">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition x:Name="AppsRightColumn" Width="0.92*" />
@@ -796,7 +803,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Spacing="2">
                                             <TextBlock Text="App Updates" Style="{StaticResource SectionTitle}" />
-                                            <TextBlock x:Name="AppsUpdatesSubtitle" Text="Click to check for available updates via winget" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="AppsUpdatesSubtitle" Text="Check with winget" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                         <TextBlock x:Name="AppsUpdatesCountText" Grid.Column="1" Text="Check" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center" />
                                     </Grid>
@@ -855,7 +862,7 @@
                                 </StackPanel>
 
                                 <StackPanel x:Name="AppsStartupPanel" Visibility="Collapsed" Spacing="10">
-                                    <TextBlock x:Name="AppsStartupSummary" Text="Startup items loaded from Windows Run keys and Startup folders." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                    <TextBlock x:Name="AppsStartupSummary" Text="Run keys and Startup folders" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
                                     <StackPanel x:Name="AppsStartupRows" Spacing="8" />
                                 </StackPanel>
 
@@ -865,7 +872,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="AppsUpdatesPanelStatus" Text="Click Check updates to query winget for newer versions." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="AppsUpdatesPanelStatus" Text="Not checked yet" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
                                         <Button x:Name="AppsCheckUpdatesButton" Grid.Column="1" Content="Check updates" Style="{ThemeResource AccentButtonStyle}" Click="CheckUpdates_Click" />
                                     </Grid>
                                     <ProgressBar x:Name="AppsUpdatesProgress" IsIndeterminate="True" Visibility="Collapsed" />
@@ -878,7 +885,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="AppsPortableSummary" Text="Standalone portable apps found outside installed program registries." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="AppsPortableSummary" Text="Apps that were not installed with a setup program" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
                                         <Button Grid.Column="1" Content="Scan folder…" Click="ScanPortableFolder_Click" />
                                     </Grid>
                                     <StackPanel x:Name="AppsPortableRows" Spacing="8" />
@@ -904,9 +911,9 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="AutomationPage" Visibility="Collapsed" Spacing="16" SizeChanged="AutomationPage_SizeChanged">
+                    <StackPanel x:Name="AutomationPage" Visibility="Collapsed" Spacing="20" SizeChanged="AutomationPage_SizeChanged">
                         <InfoBar x:Name="AutomationAlertBanner" IsOpen="False" Severity="Warning" IsClosable="True" />
-                        <Grid RowSpacing="16" ColumnSpacing="16">
+                        <Grid RowSpacing="20" ColumnSpacing="20">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition x:Name="AutomationRightColumn" Width="0.92*" />
@@ -953,7 +960,7 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="AutomationLastCheckText" Text="Checks run in background while open" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="AutomationLastCheckText" Text="Runs while the app is open" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         <Button Grid.Column="1" x:Name="AutomationRunDueButton" Content="Run all enabled" Style="{ThemeResource AccentButtonStyle}" Click="RunAllAutomation_Click" />
                                         <Button Grid.Column="2" Content="New rule" Click="NewAutomationRule_Click" />
                                     </Grid>
@@ -1004,7 +1011,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Spacing="2">
                                             <TextBlock Text="Monthly Health Reports" Style="{StaticResource SectionTitle}" />
-                                            <TextBlock x:Name="AutomationReportSubtitle" Text="Click to generate &amp; view HTML health report" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="AutomationReportSubtitle" Text="HTML health report" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                         <FontIcon Grid.Column="1" Glyph="&#xE9D9;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center" />
                                     </Grid>
@@ -1087,7 +1094,6 @@
                             <StackPanel Spacing="18">
                                 <StackPanel Spacing="4">
                                     <TextBlock Text="Star &amp; Support CleanApp" FontSize="22" FontWeight="SemiBold" />
-                                    <TextBlock Text="Star our app on GitHub to support continued development." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="14" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Grid ColumnSpacing="16">
                                     <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
@@ -1118,19 +1124,24 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="3" VerticalAlignment="Center">
-                                    <TextBlock Text="CleanApp" FontSize="18" FontWeight="SemiBold" />
-                                    <TextBlock Text="All-in-one Windows optimization, cleanup, file explorer, health diagnostics, network monitor, and automation utility." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="CleanApp" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <local:InfoTip Text="All-in-one Windows optimization, cleanup, file explorer, health diagnostics, network monitor, and automation utility." />
+                                    </StackPanel>
                                 </StackPanel>
-                                <TextBlock Grid.Column="1" Text="WinUI 3  ·  .NET 10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock x:Name="AboutVersionText" Text="Version" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" VerticalAlignment="Center" />
+                                    <HyperlinkButton Content="Logs" Click="OpenLogs_Click" ToolTipService.ToolTip="Open the folder with the app's error log" />
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </StackPanel>
-                    <StackPanel x:Name="SettingsPage" Visibility="Collapsed" Spacing="16">
+                    <StackPanel x:Name="SettingsPage" Visibility="Collapsed" Spacing="20">
                         <Border Style="{StaticResource PanelStyle}" Padding="20,18">
                             <StackPanel Spacing="10">
                                 <TextBlock Text="Appearance" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1139,8 +1150,10 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE790;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="App theme" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Choose Light, Dark, or match Windows system theme" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="App theme" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Choose Light, Dark, or match Windows system theme" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ComboBox x:Name="SettingsThemeBox" Grid.Column="2" SelectedIndex="0" MinWidth="160" SelectionChanged="SettingsTheme_Changed">
                                             <x:String>System default</x:String>
@@ -1150,7 +1163,7 @@
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1159,8 +1172,10 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xEF1F;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Window backdrop material" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Apply Windows Mica, Mica Alt, Acrylic, or accent-tinted surface" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Window backdrop material" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Apply Windows Mica, Mica Alt, Acrylic, or accent-tinted surface" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ComboBox x:Name="SettingsBackdropBox" Grid.Column="2" SelectedIndex="0" MinWidth="160" SelectionChanged="SettingsBackdrop_Changed">
                                             <x:String>Accent tinted</x:String>
@@ -1171,7 +1186,7 @@
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1180,14 +1195,16 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE793;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Accent tint chrome" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Blend your Windows accent color into the navigation rail and title bar" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Accent tint chrome" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Blend your Windows accent color into the navigation rail and title bar" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ToggleSwitch x:Name="SettingsAccentTintToggle" Grid.Column="2" IsOn="True" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsToggle_Changed" />
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1196,8 +1213,10 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE700;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Expand navigation sidebar" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Keep sidebar labels visible instead of compact icon rail" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Expand navigation sidebar" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Keep sidebar labels visible instead of compact icon rail" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ToggleSwitch x:Name="SettingsSidebarToggle" Grid.Column="2" IsOn="False" OnContent="Expanded" OffContent="Compact" MinWidth="0" Toggled="SettingsToggle_Changed" />
                                     </Grid>
@@ -1209,7 +1228,7 @@
                             <StackPanel Spacing="10">
                                 <TextBlock Text="Startup &amp; Performance" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1218,14 +1237,16 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE7E8;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Run CleanApp at Windows startup" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Register CleanApp in Current User Windows Run startup keys" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Run CleanApp at Windows startup" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Register CleanApp in Current User Windows Run startup keys" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ToggleSwitch x:Name="SettingsStartupToggle" Grid.Column="2" IsOn="False" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsStartup_Toggled" />
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1234,8 +1255,10 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE80F;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Default startup tab" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Section displayed automatically when launching CleanApp" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Default startup tab" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Section displayed automatically when launching CleanApp" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ComboBox x:Name="SettingsDefaultTabBox" Grid.Column="2" SelectedIndex="0" MinWidth="160" SelectionChanged="SettingsDefaultTab_Changed">
                                             <x:String>Dashboard</x:String>
@@ -1250,7 +1273,7 @@
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1259,8 +1282,10 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE9D9;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Live telemetry refresh interval" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Update frequency for Memory, Health sensors, and Network speeds" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Live telemetry refresh interval" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Update frequency for Memory, Health sensors, and Network speeds" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ComboBox x:Name="SettingsRefreshRateBox" Grid.Column="2" SelectedIndex="1" MinWidth="160" SelectionChanged="SettingsRefreshRate_Changed">
                                             <x:String>Fast (1s)</x:String>
@@ -1276,7 +1301,7 @@
                             <StackPanel Spacing="10">
                                 <TextBlock Text="Files &amp; Automation" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1285,14 +1310,16 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE8F7;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Show hidden files in File Explorer" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Display hidden items and dotfiles when browsing folders" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Show hidden files in File Explorer" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Display hidden items and dotfiles when browsing folders" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ToggleSwitch x:Name="SettingsShowHiddenToggle" Grid.Column="2" IsOn="False" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsToggle_Changed" />
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1301,14 +1328,16 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE945;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Run background automation checks" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Automatically evaluate due rules while CleanApp is open" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Run background automation checks" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Automatically evaluate due rules while CleanApp is open" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ToggleSwitch x:Name="SettingsAutomationToggle" Grid.Column="2" IsOn="True" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsToggle_Changed" />
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -1317,8 +1346,10 @@
                                         </Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE7BA;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Show threshold alert banners" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock Text="Display warning banners when RAM, storage, or folder growth crosses limits" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Show threshold alert banners" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Display warning banners when RAM, storage, or folder growth crosses limits" />
+                                            </StackPanel>
                                         </StackPanel>
                                         <ToggleSwitch x:Name="SettingsAlertBannersToggle" Grid.Column="2" IsOn="True" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsToggle_Changed" />
                                     </Grid>
@@ -1330,7 +1361,7 @@
                             <StackPanel Spacing="10">
                                 <TextBlock Text="Data &amp; Maintenance" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -1346,7 +1377,7 @@
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">
                                     <Grid ColumnSpacing="14">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -1355,7 +1386,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Text="Reset &amp; Cache" FontWeight="SemiBold" FontSize="14" />
-                                            <TextBlock x:Name="SettingsActionStatusText" Text="Clear app icon cache or restore default CleanApp settings" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                                            <TextBlock x:Name="SettingsActionStatusText" Text="Icon cache and default settings" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
                                         </StackPanel>
                                         <Button Grid.Column="1" Content="Clear icon cache" Click="ClearAppIconCache_Click" />
                                         <Button Grid.Column="2" Content="Reset defaults" Click="ResetSettings_Click" />

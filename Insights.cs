@@ -60,6 +60,16 @@ public sealed partial class MainWindow
         finally { _sheetOpen = false; }
     }
 
+    private static StackPanel WithInfo(FrameworkElement content, string info)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        content.VerticalAlignment = VerticalAlignment.Center;
+        if (content is TextBlock t) t.TextWrapping = TextWrapping.NoWrap;
+        row.Children.Add(content);
+        row.Children.Add(new InfoTip(info) { VerticalAlignment = VerticalAlignment.Center });
+        return row;
+    }
+
     private static TextBlock Para(string text, bool secondary = false, double size = 14)
     {
         var block = Text(text, secondary, size);
@@ -131,9 +141,9 @@ public sealed partial class MainWindow
                 ? $"Used space on {drive} barely changed between {When(diff.Before.TakenUtc)} and {When(diff.After.TakenUtc)}."
                 : $"Used space on {drive} {(used > 0 ? "grew" : "shrank")} by {Size(Math.Abs(used))} between {When(diff.Before.TakenUtc)} and {When(diff.After.TakenUtc)}.", size: 16));
             if (Math.Abs(diff.HiddenDelta) >= 1024L * 1024 * 1024)
-                panel.Children.Add(Para($"{Size(Math.Abs(diff.HiddenDelta))} of that is in places the scan cannot read, such as restore points, the page file, hibernation or protected folders.", true, 13));
+                panel.Children.Add(WithInfo(Para($"{Size(Math.Abs(diff.HiddenDelta))} of that is outside the scan", true, 13), "Restore points, the page file, hibernation and protected folders are not readable by the scan."));
         }
-        else panel.Children.Add(Para($"There is no earlier scan of {drive} to compare with yet. Each full scan is saved, so scan again later to see what changed.", size: 15));
+        else panel.Children.Add(WithInfo(Para($"No earlier scan of {drive} yet", size: 15), "Each full scan is saved. Scan again later to see what changed."));
 
         if (drop is { } fall && fall.From.Free - fall.To.Free >= 1024L * 1024 * 1024)
         {
@@ -214,9 +224,10 @@ public sealed partial class MainWindow
             var batches = await Task.Run(() => { try { return Quarantine.Batches(); } catch { return []; } });
             panel.Children.Clear();
             var summary = Columns(-1, 0);
-            Place(summary, Para(batches.Count == 0
-                ? "Nothing to restore. Cleaned files appear here for 7 days before they are deleted for good."
-                : $"{Size(batches.Sum(b => b.Bytes))} in {batches.Count} {(batches.Count == 1 ? "cleanup" : "cleanups")}. Each is deleted for good {Quarantine.RetentionDays} days after it was cleaned.", true, 13));
+            Place(summary, WithInfo(Para(batches.Count == 0
+                ? "Nothing to restore"
+                : $"{Size(batches.Sum(b => b.Bytes))} in {batches.Count} {(batches.Count == 1 ? "cleanup" : "cleanups")}", true, 13),
+                $"Cleaned files stay here for {Quarantine.RetentionDays} days, then they are deleted for good."));
             if (batches.Count > 0)
             {
                 var empty = Confirming("Empty Recovery", "Delete everything for good", async () =>
@@ -283,7 +294,7 @@ public sealed partial class MainWindow
         list.Children.Add(Para("Reading event history…", true, 13));
         var body = new StackPanel { Spacing = 10 };
         var top = Columns(-1, 0);
-        Place(top, Para("Installs, storage changes, cleanups, crashes and slow boots from the last 60 days.", true, 13), filter);
+        Place(top, WithInfo(Para("Last 60 days", true, 13), "Installs, storage changes, cleanups, crashes and slow boots."), filter);
         body.Children.Add(top);
         body.Children.Add(Scroll(list, 440));
         var dialog = new ContentDialog { Title = "System timeline", CloseButtonText = "Close", Content = body };
