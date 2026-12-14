@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed partial class MainWindow
 {

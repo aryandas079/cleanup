@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Storage.Pickers;
-using static CleanApp.SystemData;
+using static CrispHaze.SystemData;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed partial class MainWindow
 {

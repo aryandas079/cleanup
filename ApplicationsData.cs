@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.Win32;
 using Windows.Management.Deployment;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal sealed class InstalledAppInfo
 {
@@ -99,7 +99,7 @@ internal static class ApplicationsService
         "Diagnostics", "History", "Temporary Internet Files", "Intel", "AMD", "NVIDIA",
         "NVIDIA Corporation", "Realtek", "Reference Assemblies", "MSBuild", "dotnet",
         "ModifiableWindowsApps", "Uninstall Information", "Package Cache", "Application Data",
-        "Publishers", "ElevatedDiagnostics", "Programs", "CleanApp"
+        "Publishers", "ElevatedDiagnostics", "Programs", "CrispHaze", "CleanApp"
     };
 
     private static readonly string[] CacheFolderNames =

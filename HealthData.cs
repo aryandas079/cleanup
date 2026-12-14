@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using Microsoft.Win32;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal record CoreTelemetry(string Name, int FrequencyMHz, int PerfPercent, int LoadPercent);
 internal record ThermalZoneTelemetry(string Name, double Celsius, string Source);
@@ -256,7 +256,7 @@ internal static class SystemHealthService
         {
             if (DateTime.UtcNow < _nextBatteryRead) return _batteryInfo;
             _nextBatteryRead = DateTime.UtcNow.AddMinutes(10);
-            string path = Path.Combine(Path.GetTempPath(), $"cleanup-{Guid.NewGuid():N}.xml");
+            string path = Path.Combine(Path.GetTempPath(), $"crisphaze-{Guid.NewGuid():N}.xml");
             try
             {
                 RunTool("powercfg", $"/batteryreport /duration 1 /xml /output \"{path}\"", 8000);

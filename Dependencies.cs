@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 // Flags cleanup candidates that another application may still need: files inside a
 // running program's folder, files open in another process, shared components, and

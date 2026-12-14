@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 /// <summary>How the app is running: from a Store (MSIX) package or a plain folder, elevated or not.</summary>
 internal static class AppEnvironment
@@ -23,14 +23,14 @@ internal static class AppEnvironment
     /// </summary>
     public static string DataDirectory { get; } = IsPackaged
         ? Windows.Storage.ApplicationData.Current.LocalFolder.Path
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CleanApp");
+        : Migrated(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CleanApp", "CrispHaze");
 
     /// <summary>
     /// Recovery folder for the system drive. Package data is deleted on uninstall, so a packaged app
     /// keeps recoverable files in the user profile, where uninstalling cannot destroy them.
     /// </summary>
     public static string SystemRecoveryDirectory { get; } = IsPackaged
-        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cleanup", "Recovery")
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".crisphaze", "Recovery")
         : Path.Combine(DataDirectory, "Recovery");
 
     /// <summary>Offered only outside a package: elevating a Store package needs a capability it does not declare.</summary>
@@ -53,6 +53,27 @@ internal static class AppEnvironment
         {
             return false;
         }
+    }
+
+    /// <summary>The data folder of earlier versions, before the app was renamed.</summary>
+    public static string LegacyDataDirectory { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CleanApp");
+
+    /// <summary>
+    /// Renames a folder saved under an earlier app name. If Windows will not rename it (a file is open),
+    /// the old folder keeps being used, so nothing is lost.
+    /// </summary>
+    public static string Migrated(string parent, string oldName, string newName)
+    {
+        var old = Path.Combine(parent, oldName);
+        var current = Path.Combine(parent, newName);
+        if (Directory.Exists(current) || !Directory.Exists(old)) return current;
+        try
+        {
+            Directory.Move(old, current);
+            return current;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return old; }
     }
 
     private static bool DetectPackage()

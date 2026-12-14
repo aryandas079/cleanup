@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 // Theme brushes for elements built in code. Application.Current.Resources[key] always
 // returns the brush for the *Windows* app theme, so with the in-app theme set to Dark on

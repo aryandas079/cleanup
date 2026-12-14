@@ -1,10 +1,10 @@
-# Contributing to Clearview
+# Contributing to CrispHaze
 
 Thanks for helping.
 
 ## Report a bug or suggest something
 
-Open an [issue](https://github.com/aryandas079/cleanup/issues). For bugs, include your Windows version, the steps, and the log from **About > Logs**. Remove personal file paths before you post.
+Open an [issue](https://github.com/aryandas079/crisphaze/issues). For bugs, include your Windows version, the steps, and the log from **About > Logs**. Remove personal file paths before you post.
 
 ## Change the code
 

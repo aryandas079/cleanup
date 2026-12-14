@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal enum TokenKind { Plain, Comment, Keyword, String, Constant, Function, Type, Tag, Attribute, Variable, Inserted, Deleted }
 

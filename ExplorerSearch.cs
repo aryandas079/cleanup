@@ -10,7 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Windows.Graphics.Imaging;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal static class ExplorerSearchEngine
 {

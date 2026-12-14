@@ -1,9 +1,9 @@
 # Run with PowerShell 7.6+ after an x64 Release build.
 param([string]$Output = 'bin\ExplorerRelease')
 $ErrorActionPreference = 'Stop'
-$assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path "$Output\cleanup.dll").Path)
+$assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path "$Output\CrispHaze.dll").Path)
 function Invoke-ExplorerMethod([string]$class, [string]$method, [object[]]$values) {
-    $type = $assembly.GetType("CleanApp.$class", $true)
+    $type = $assembly.GetType("CrispHaze.$class", $true)
     for ($i=0; $i -lt $values.Length; $i++) {
         if ($null -ne $values[$i]) { $values[$i] = $values[$i].PSObject.BaseObject }
     }
@@ -28,7 +28,7 @@ try { Invoke-ExplorerMethod ExplorerTransfer Run @($root,"$root\child",$false,$f
 Assert-ExplorerResult (!(Test-Path "$root\child")) 'recursive copy rejected'
 Invoke-ExplorerMethod ExplorerTransfer Run @($source,$copy,$true,$true,$null)
 Assert-ExplorerResult ((!(Test-Path $source)) -and [IO.File]::ReadAllText($copy) -eq 'abc') 'explicit move replacement'
-$query = [Activator]::CreateInstance($assembly.GetType('CleanApp.ExplorerSearchQuery'))
+$query = [Activator]::CreateInstance($assembly.GetType('CrispHaze.ExplorerSearchQuery'))
 $query.Text = 'find photos from last week'
 $parsed = Invoke-ExplorerMethod ExplorerSearchEngine ResolveInlineDirectives @($query)
 Assert-ExplorerResult ($parsed.Category -eq 'Images' -and $parsed.DatePreset -eq 'Last 7 days' -and !$parsed.Text) 'natural search'
@@ -37,7 +37,7 @@ $parsed = Invoke-ExplorerMethod ExplorerSearchEngine ResolveInlineDirectives @($
 Assert-ExplorerResult ($parsed.Tag -eq 'Work' -and $parsed.Extension -eq '.cs' -and $parsed.Text -eq 'report') 'directive search'
 # Isolate the snapshot object store in this test run.
 $library = Get-Content ExplorerLibrary.cs -Raw
-$library = $library.Replace('namespace CleanApp;', 'namespace ExplorerFixture;').Replace('internal static','public static').Replace('Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)', '@"' + $root + '"')
+$library = $library.Replace('namespace CrispHaze;', 'namespace ExplorerFixture;').Replace('internal static','public static').Replace('Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)', '@"' + $root + '"')
 Add-Type -TypeDefinition ("#nullable enable" + [Environment]::NewLine + $library)
 [ExplorerFixture.ExplorerLibrary]::Snapshot($copy)
 [ExplorerFixture.ExplorerLibrary]::Snapshot($copy)

@@ -9,7 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal enum AutomationRuleKind
 {
@@ -106,9 +106,9 @@ internal static class AutomationService
 
     private static string StateFile => Path.Combine(StateDirectory, "automation-state.json");
 
-    internal static string ReportsDirectory => Path.Combine(
+    internal static string ReportsDirectory { get; } = AppEnvironment.Migrated(
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        "CleanApp Health Reports");
+        "CleanApp Health Reports", "CrispHaze Health Reports");
 
     internal static AutomationPersistedState LoadState()
     {

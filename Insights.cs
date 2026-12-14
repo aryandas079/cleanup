@@ -9,9 +9,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using static CleanApp.SystemData;
+using static CrispHaze.SystemData;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 // What changed, Recovery, System timeline, App footprint and the Ctrl+K palette.
 // Each one is a dialog reached from a small link or button, so the pages stay as they were.

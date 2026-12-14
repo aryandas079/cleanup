@@ -12,7 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 /// <summary>What the index can decide without touching the disk. Every hit is still checked on disk afterwards.</summary>
 internal sealed class IndexQuery

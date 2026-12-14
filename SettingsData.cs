@@ -1,10 +1,11 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal enum AppThemeChoice
 {
@@ -37,8 +38,8 @@ internal sealed class AppSettingsData
 internal static class AppSettingsStore
 {
     private const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunValueName = "Clearview";
-    private const string OldRunValueName = "CleanApp";
+    private const string RunValueName = "CrispHaze";
+    private static readonly string[] OldRunValueNames = ["CleanApp", "Clearview"];
 
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
     private static readonly object Gate = new();
@@ -98,7 +99,7 @@ internal static class AppSettingsStore
     }
 
     // Declared in Package.appxmanifest for the Store build.
-    private const string StartupTaskId = "CleanAppStartup";
+    private const string StartupTaskId = "CrispHazeStartup";
 
     internal static async Task<bool> IsLaunchAtStartupEnabledAsync()
     {
@@ -110,7 +111,7 @@ internal static class AppSettingsStore
                 return task.State is Windows.ApplicationModel.StartupTaskState.Enabled or Windows.ApplicationModel.StartupTaskState.EnabledByPolicy;
             }
             using var key = Registry.CurrentUser.OpenSubKey(RunSubKey);
-            return (key?.GetValue(RunValueName) ?? key?.GetValue(OldRunValueName)) is string s && !string.IsNullOrWhiteSpace(s);
+            return new[] { RunValueName }.Concat(OldRunValueNames).Any(name => key?.GetValue(name) is string s && !string.IsNullOrWhiteSpace(s));
         }
         catch (Exception ex) { AppLog.Error(ex, "Read startup setting"); return false; }
     }
@@ -143,7 +144,7 @@ internal static class AppSettingsStore
                 key.SetValue(RunValueName, $"\"{exe}\"");
             }
             else key.DeleteValue(RunValueName, throwOnMissingValue: false);
-            key.DeleteValue(OldRunValueName, throwOnMissingValue: false);
+            foreach (var old in OldRunValueNames) key.DeleteValue(old, throwOnMissingValue: false);
             return null;
         }
         catch (Exception ex)

@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 // A small "i" button. Clicking it shows the explanation in a popup, so helper text
 // does not have to sit on the page. Usable from XAML: <local:InfoTip Text="…" />

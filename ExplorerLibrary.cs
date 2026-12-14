@@ -9,7 +9,7 @@ using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal static class ExplorerLibrary
 {

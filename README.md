@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="Assets/Store/Square44x44Logo.scale-200.png" width="72" alt="Clearview logo">
+<img src="Assets/Store/Square44x44Logo.scale-200.png" width="72" alt="CrispHaze logo">
 
-# Clearview
+# CrispHaze
 
 ### PC Cleaner, Search & Storage Insights
 
@@ -10,18 +10,18 @@
 
 A clean, fast, open-source cleaner, file manager and system monitor for Windows.
 
-[![Release](https://img.shields.io/github/v/release/aryandas079/cleanup)](https://github.com/aryandas079/cleanup/releases)
-[![License](https://img.shields.io/github/license/aryandas079/cleanup)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/aryandas079/crisphaze)](https://github.com/aryandas079/crisphaze/releases)
+[![License](https://img.shields.io/github/license/aryandas079/crisphaze)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![WinUI 3](https://img.shields.io/badge/UI-WinUI%203-2E6B47)
-[![Stars](https://img.shields.io/github/stars/aryandas079/cleanup?style=social)](https://github.com/aryandas079/cleanup/stargazers)
+[![Stars](https://img.shields.io/github/stars/aryandas079/crisphaze?style=social)](https://github.com/aryandas079/crisphaze/stargazers)
 
-<img src="docs/images/dashboard.png" width="900" alt="Clearview home screen with system overview, memory and storage">
+<img src="docs/images/dashboard.png" width="900" alt="CrispHaze home screen with system overview, memory and storage">
 
 </div>
 
-## Why Clearview
+## Why CrispHaze
 
 - **Cleaning you can undo.** Cleaned files wait in **Recovery** for 7 days. **Simulate** shows what would be freed before anything is touched.
 - **Guard rails.** Critical Windows processes and system files are refused. Important ones ask first.
@@ -44,7 +44,7 @@ A clean, fast, open-source cleaner, file manager and system monitor for Windows.
 <details>
 <summary>Dark theme</summary>
 
-<img src="docs/images/dashboard-dark.png" width="900" alt="Clearview home screen in the dark theme">
+<img src="docs/images/dashboard-dark.png" width="900" alt="CrispHaze home screen in the dark theme">
 
 </details>
 
@@ -53,14 +53,14 @@ A clean, fast, open-source cleaner, file manager and system monitor for Windows.
 There is no prebuilt download yet, and a Microsoft Store release is being prepared. To build it yourself you need Visual Studio 2026 (or Build Tools) with the Windows App SDK workload:
 
 ```powershell
-git clone https://github.com/aryandas079/cleanup
+git clone https://github.com/aryandas079/crisphaze
 ```
 
 ```powershell
-cd cleanup; & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CleanApp.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
+cd crisphaze; & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CrispHaze.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
 ```
 
-Then run `cleanup.exe` from `bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`. .NET is included in the output.
+Then run `CrispHaze.exe` from `bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`. .NET is included in the output.
 
 **Requirements:** Windows 10 version 1809 or later, x64 or ARM64. It runs without administrator rights; **Restart as administrator** reaches protected folders.
 
@@ -78,22 +78,22 @@ powershell -ExecutionPolicy Bypass -File Tests\Explorer.UI.ps1 -Keyboard
 
 ## Where your data is kept
 
-Everything stays on your PC, under `%LOCALAPPDATA%\CleanApp`:
+Everything stays on your PC, under `%LOCALAPPDATA%\CrispHaze`:
 
 | Folder | Contents |
 | --- | --- |
 | `History` | Scan summaries used by **What changed?** (last 8 per drive) |
-| `Recovery` | Cleaned files from the system drive, deleted after 7 days. Other drives use a hidden `.cleanup\Recovery` folder. |
+| `Recovery` | Cleaned files from the system drive, deleted after 7 days. Other drives use a hidden `.crisphaze\Recovery` folder. |
 | `FileIndex` | The search index (names, folders, sizes and dates) |
 | `logs` | `app.log`, a local error log. Open it from **About > Logs**. |
 
-The Store version keeps these in its package folder, and system-drive Recovery in `%USERPROFILE%\.cleanup\Recovery`.
+The Store version keeps these in its package folder, and system-drive Recovery in `%USERPROFILE%\.crisphaze\Recovery`.
 
 ## Contributing
 
 Bug reports and ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in [SECURITY.md](SECURITY.md).
 
-**If Clearview is useful to you, [give it a star](https://github.com/aryandas079/cleanup). It helps other people find it.**
+**If CrispHaze is useful to you, [give it a star](https://github.com/aryandas079/crisphaze). It helps other people find it.**
 
 ## License
 

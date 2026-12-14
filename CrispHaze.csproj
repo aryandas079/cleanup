@@ -3,9 +3,9 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
-    <RootNamespace>CleanApp</RootNamespace>
-    <AssemblyName>cleanup</AssemblyName>
-    <ApplicationIcon>Assets\cleanup.ico</ApplicationIcon>
+    <RootNamespace>CrispHaze</RootNamespace>
+    <AssemblyName>CrispHaze</AssemblyName>
+    <ApplicationIcon>Assets\CrispHaze.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x64;arm64</Platforms>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'arm64'">win-arm64</RuntimeIdentifier>
@@ -23,9 +23,9 @@
     <Version>1.0.0</Version>
     <FileVersion>1.0.0.0</FileVersion>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <Product>Clearview</Product>
-    <AssemblyTitle>Clearview</AssemblyTitle>
-    <Description>Clearview: PC Cleaner, Search &amp; Storage Insights</Description>
+    <Product>CrispHaze</Product>
+    <AssemblyTitle>CrispHaze</AssemblyTitle>
+    <Description>CrispHaze: PC Cleaner, Search &amp; Storage Insights</Description>
     <Copyright>Copyright © 2026 aryandas079</Copyright>
   </PropertyGroup>
   <!-- Microsoft Store package: build with /p:StorePackage=true (see build-store.ps1). -->
@@ -45,7 +45,7 @@
   <ItemGroup>
     <PackageReference Include="System.Management" Version="10.0.13" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
-    <Content Include="Assets\cleanup.ico" TargetPath="Assets\SweepingC.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\CrispHaze.ico" TargetPath="Assets\CrispHaze.ico" CopyToOutputDirectory="PreserveNewest" />
     <!-- Only the parts of the Windows App SDK the app uses; the full package also ships AI and ML runtimes (about 17 MB). -->
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" Version="2.7.2" />

@@ -15,19 +15,19 @@ public static class IndexProbe
             var unique = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int count = 0;
             long first = -1;
-            await index.Find("CleanApp.csproj", path => { if (File.Exists(path) && unique.Add(path)) { if (count == 0) first = clock.ElapsedMilliseconds; count++; } return true; }, cts.Token);
+            await index.Find("CrispHaze.csproj", path => { if (File.Exists(path) && unique.Add(path)) { if (count == 0) first = clock.ElapsedMilliseconds; count++; } return true; }, cts.Token);
             var cold = clock.ElapsedMilliseconds;
-            if (index.Count == 0 || count == 0 && File.Exists(Path.Combine(root, "CleanApp.csproj"))) throw new Exception("Missing project");
+            if (index.Count == 0 || count == 0 && File.Exists(Path.Combine(root, "CrispHaze.csproj"))) throw new Exception("Missing project");
             clock.Restart();
             int again = 0;
             for (int i = 0; i < 10; i++)
-                await index.Find("cleanapp.CSPROJ", p => { if (File.Exists(p)) again++; return true; }, cts.Token);
+                await index.Find("crisphaze.CSPROJ", p => { if (File.Exists(p)) again++; return true; }, cts.Token);
             double ms = clock.Elapsed.TotalMilliseconds / 10;
             if (again != count * 10) throw new Exception("Inconsistent cached matches");
             var canceled = new CancellationToken(true);
             try { await index.Find("cancel", _ => true, canceled); throw new Exception("Cancellation ignored"); }
             catch (OperationCanceledException) { }
-            if (File.Exists(Path.Combine(root, "CleanApp.csproj")))
+            if (File.Exists(Path.Combine(root, "CrispHaze.csproj")))
             {
                 var dir = Directory.CreateDirectory(Path.Combine(root, "obj", "index-" + Guid.NewGuid().ToString("N")));
                 var name = Guid.NewGuid().ToString("N") + ".txt";
@@ -49,4 +49,4 @@ public static class IndexProbe
 }
 '@
 Add-Type -TypeDefinition ("#nullable enable" + [Environment]::NewLine + $source + [Environment]::NewLine + $test)
-[CleanApp.IndexProbe]::Test($Root).GetAwaiter().GetResult()
+[CrispHaze.IndexProbe]::Test($Root).GetAwaiter().GetResult()

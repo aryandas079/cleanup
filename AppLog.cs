@@ -3,10 +3,10 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 /// <summary>
-/// Small local error log at %LOCALAPPDATA%\CleanApp\logs\app.log. Nothing leaves the machine.
+/// Small local error log at %LOCALAPPDATA%\CrispHaze\logs\app.log. Nothing leaves the machine.
 /// The file rolls over to app.old.log at 1 MB so it never grows without bound.
 /// </summary>
 internal static class AppLog

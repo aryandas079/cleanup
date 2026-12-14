@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal sealed record RecoveryEntry(string Batch, string Label, string Original, string Stored, long Bytes, DateTime DeletedUtc);
 
@@ -36,7 +36,7 @@ internal static class Quarantine
         // at their root. Both contain a "Recovery" segment, which the cleanup scanner never lists.
         return root.Equals(SystemRoot, StringComparison.OrdinalIgnoreCase)
             ? AppEnvironment.SystemRecoveryDirectory
-            : Path.Combine(root, ".cleanup", "Recovery");
+            : Path.Combine(root, ".crisphaze", "Recovery");
     }
 
     private static IEnumerable<string> Folders()
@@ -50,7 +50,11 @@ internal static class Quarantine
                     folder = FolderFor(drive.Name);
             }
             catch (Exception e) when (StorageReader.Unavailable(e)) { }
-            if (folder != null && Directory.Exists(folder)) yield return folder;
+            if (folder == null) continue;
+            if (Directory.Exists(folder)) yield return folder;
+            // Files cleaned by an earlier version stay restorable from its hidden folder.
+            var legacy = Path.Combine(drive.Name, ".cleanup", "Recovery");
+            if (Directory.Exists(legacy)) yield return legacy;
         }
     }
 
@@ -69,7 +73,7 @@ internal static class Quarantine
         {
             Directory.CreateDirectory(folder);
             var top = Path.GetDirectoryName(Path.GetDirectoryName(folder)!)!;
-            if (Path.GetFileName(top) == ".cleanup")
+            if (Path.GetFileName(top) == ".crisphaze")
             {
                 try { File.SetAttributes(top, File.GetAttributes(top) | FileAttributes.Hidden); }
                 catch (Exception e) when (StorageReader.Unavailable(e)) { }
@@ -95,7 +99,14 @@ internal static class Quarantine
         foreach (var line in File.ReadAllLines(manifest))
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
-            try { if (JsonSerializer.Deserialize<RecoveryEntry>(line, Json) is { } e) list.Add(e); }
+            try
+            {
+                if (JsonSerializer.Deserialize<RecoveryEntry>(line, Json) is not { } e) continue;
+                // The data folder was renamed with the app: follow the file to its new place.
+                if (e.Stored.StartsWith(AppEnvironment.LegacyDataDirectory + "\\", StringComparison.OrdinalIgnoreCase) && !File.Exists(e.Stored))
+                    e = e with { Stored = AppEnvironment.DataDirectory + e.Stored[AppEnvironment.LegacyDataDirectory.Length..] };
+                list.Add(e);
+            }
             catch (JsonException) { }
         }
         return list;
@@ -126,7 +137,8 @@ internal static class Quarantine
     // Removes the given entries from their manifests. Caller holds Gate.
     private static void Forget(IEnumerable<RecoveryEntry> entries)
     {
-        foreach (var group in entries.GroupBy(e => FolderFor(e.Original), StringComparer.OrdinalIgnoreCase))
+        // A stored file is <recovery folder>\<batch>\<file>, which also covers folders of earlier versions.
+        foreach (var group in entries.GroupBy(e => Path.GetDirectoryName(Path.GetDirectoryName(e.Stored)!)!, StringComparer.OrdinalIgnoreCase))
         {
             var drop = group.Select(e => e.Stored).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var keep = Read(group.Key).Where(e => !drop.Contains(e.Stored)).ToList();

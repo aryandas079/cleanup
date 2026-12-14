@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal sealed record TimelineEvent(DateTime When, string Kind, string Title, string Detail);
 

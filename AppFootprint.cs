@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal sealed record FootprintItem(string Kind, string Path, long Bytes);
 

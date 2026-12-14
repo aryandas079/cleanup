@@ -10,7 +10,7 @@ using Microsoft.UI.Xaml.Controls;
 using Windows.System;
 using Microsoft.UI.Xaml.Input;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed partial class CleanupWindow : Window
 {

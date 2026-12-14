@@ -12,7 +12,7 @@
 - **Footprint** for an installed app across every drive.
 - Plain-language file search, such as `videos over 2GB older than 6 months`.
 - Small "i" buttons that show explanations on click instead of long text on every page.
-- Local error log in `%LOCALAPPDATA%\CleanApp\logs`, opened from **About > Logs**. Unhandled errors are logged instead of closing the app.
+- Local error log in `%LOCALAPPDATA%\CrispHaze\logs`, opened from **About > Logs**. Unhandled errors are logged instead of closing the app.
 - Version number on the About page.
 
 - Microsoft Store packaging for x64 and ARM64 (`build-store.ps1`), with logos at every scale and a privacy policy.
@@ -21,6 +21,7 @@
 - "Explore other apps" on the About page.
 
 ### Changed
+- The app is now called **CrispHaze**. Settings, history and cleaned files saved by earlier versions carry over.
 - The app no longer requires administrator rights; it offers **Restart as administrator** instead.
 - Device-wide file search uses a new saved index: results in milliseconds once loaded, including size, date and type searches.
 - Precompiled (ReadyToRun) release builds for faster startup and tab switching.

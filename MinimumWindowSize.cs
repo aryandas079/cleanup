@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal sealed class MinimumWindowSize
 {
@@ -33,7 +33,7 @@ internal sealed class MinimumWindowSize
     {
         // Set separate native handles so the caption never shrinks the taskbar bitmap.
         uint dpi = GetDpiForWindow(_window);
-        string path = Path.Combine(AppContext.BaseDirectory, "Assets", "SweepingC.ico");
+        string path = Path.Combine(AppContext.BaseDirectory, "Assets", "CrispHaze.ico");
         SetIcon(0, GetSystemMetricsForDpi(49, dpi), ref _smallIcon); // SM_CXSMICON
         SetIcon(1, GetSystemMetricsForDpi(11, dpi), ref _largeIcon); // SM_CXICON
 
