@@ -274,23 +274,34 @@ public sealed partial class MainWindow
                 return;
             }
 
-            ImageSource? loaded = null;
-            if (File.Exists(path))
+            // The file check and the shell thumbnail are fetched on the thread pool; only the
+            // BitmapImage (which must live on the UI thread) is created here.
+            var (exists, image, thumbData) = await Task.Run(async () =>
             {
+                if (!File.Exists(path)) return (false, false, (Windows.Storage.Streams.InMemoryRandomAccessStream?)null);
                 if (path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
+                    return (true, true, null);
+                var file = await StorageFile.GetFileFromPathAsync(path);
+                using var thumb = await file.GetThumbnailAsync(ThumbnailMode.SingleItem, 64);
+                if (thumb == null) return (true, false, null);
+                var copy = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+                await Windows.Storage.Streams.RandomAccessStream.CopyAsync(thumb, copy);
+                copy.Seek(0);
+                return (true, false, copy);
+            });
+
+            ImageSource? loaded = null;
+            if (exists && image)
+            {
+                loaded = new BitmapImage(new Uri(path)) { DecodePixelWidth = 64 };
+            }
+            else if (thumbData != null)
+            {
+                using (thumbData)
                 {
-                    loaded = new BitmapImage(new Uri(path));
-                }
-                else
-                {
-                    var file = await StorageFile.GetFileFromPathAsync(path);
-                    using var thumb = await file.GetThumbnailAsync(ThumbnailMode.SingleItem, 64);
-                    if (thumb != null)
-                    {
-                        var bmp = new BitmapImage();
-                        await bmp.SetSourceAsync(thumb);
-                        loaded = bmp;
-                    }
+                    var bmp = new BitmapImage();
+                    await bmp.SetSourceAsync(thumbData);
+                    loaded = bmp;
                 }
             }
 
