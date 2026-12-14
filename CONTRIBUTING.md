@@ -1,4 +1,4 @@
-# Contributing to CleanApp
+# Contributing to Clearview
 
 Thanks for helping.
 

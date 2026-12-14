@@ -37,7 +37,8 @@ internal sealed class AppSettingsData
 internal static class AppSettingsStore
 {
     private const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunValueName = "CleanApp";
+    private const string RunValueName = "Clearview";
+    private const string OldRunValueName = "CleanApp";
 
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
     private static readonly object Gate = new();
@@ -109,7 +110,7 @@ internal static class AppSettingsStore
                 return task.State is Windows.ApplicationModel.StartupTaskState.Enabled or Windows.ApplicationModel.StartupTaskState.EnabledByPolicy;
             }
             using var key = Registry.CurrentUser.OpenSubKey(RunSubKey);
-            return key?.GetValue(RunValueName) is string s && !string.IsNullOrWhiteSpace(s);
+            return (key?.GetValue(RunValueName) ?? key?.GetValue(OldRunValueName)) is string s && !string.IsNullOrWhiteSpace(s);
         }
         catch (Exception ex) { AppLog.Error(ex, "Read startup setting"); return false; }
     }
@@ -142,6 +143,7 @@ internal static class AppSettingsStore
                 key.SetValue(RunValueName, $"\"{exe}\"");
             }
             else key.DeleteValue(RunValueName, throwOnMissingValue: false);
+            key.DeleteValue(OldRunValueName, throwOnMissingValue: false);
             return null;
         }
         catch (Exception ex)

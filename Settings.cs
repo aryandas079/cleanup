@@ -193,7 +193,7 @@ public sealed partial class MainWindow
         bool wanted = SettingsStartupToggle.IsOn;
         var problem = await AppSettingsStore.SetLaunchAtStartupAsync(wanted);
         SettingsActionStatusText.Text = problem
-            ?? (wanted ? "CleanApp added to Windows startup." : "CleanApp removed from Windows startup.");
+            ?? (wanted ? "Clearview added to Windows startup." : "Clearview removed from Windows startup.");
         if (problem != null) await ShowStartupStateAsync();
     }
 

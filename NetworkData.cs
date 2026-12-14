@@ -120,7 +120,7 @@ internal static class NetworkService
 
     static NetworkService()
     {
-        SpeedHttp.DefaultRequestHeaders.UserAgent.ParseAdd("CleanApp-NetworkMonitor/1.0");
+        SpeedHttp.DefaultRequestHeaders.UserAgent.ParseAdd("Clearview-NetworkMonitor/1.0");
     }
 
     internal static NetworkSpeedSnapshot ReadLiveSpeedAndWifi(bool refreshWifi = true)

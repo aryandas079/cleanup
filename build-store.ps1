@@ -26,19 +26,19 @@ foreach ($platform in $Platforms) {
     if (!$package) { throw "No .msix was produced for $platform" }
     $config = Get-Content "artifacts\build\$platform\cleanup.runtimeconfig.json" -Raw | ConvertFrom-Json
     if (!$config.runtimeOptions) { throw "The $platform build has a damaged cleanup.runtimeconfig.json" }
-    Copy-Item $package.FullName (Join-Path $bundleInput "CleanApp_${version}_$platform.msix")
+    Copy-Item $package.FullName (Join-Path $bundleInput "Clearview_${version}_$platform.msix")
 }
 
 $packages = (dotnet nuget locals global-packages --list) -replace '^.*global-packages:\s*', ''
 $makeappx = Get-ChildItem (Join-Path $packages 'microsoft.windows.sdk.buildtools') -Recurse -Filter makeappx.exe |
     Where-Object FullName -match '\\x64\\' | Sort-Object FullName -Descending | Select-Object -First 1
 if (!$makeappx) { throw 'makeappx.exe was not found in the NuGet packages.' }
-$bundle = Join-Path $out "CleanApp_$version.msixbundle"
+$bundle = Join-Path $out "Clearview_$version.msixbundle"
 & $makeappx.FullName bundle /o /bv $version /d $bundleInput.FullName /p $bundle
 if ($LASTEXITCODE -ne 0) { throw 'Bundling failed' }
 
 # An .msixupload is a zip holding the bundle.
-$zip = Join-Path $out "CleanApp_$version.zip"
+$zip = Join-Path $out "Clearview_$version.zip"
 Compress-Archive -Path $bundle -DestinationPath $zip -Force
 $upload = [IO.Path]::ChangeExtension($zip, '.msixupload')
 Move-Item $zip $upload -Force

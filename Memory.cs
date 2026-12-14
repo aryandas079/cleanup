@@ -405,7 +405,7 @@ public sealed partial class MainWindow
             if (risk == Risk.Critical)
             {
                 await SafetyGuard.Tell(Navigation.XamlRoot, "Blocked to protect Windows",
-                    $"{target.Name} is a critical system process. Ending it can crash Windows with a blue screen, so CleanApp does not allow it.");
+                    $"{target.Name} is a critical system process. Ending it can crash Windows with a blue screen, so Clearview does not allow it.");
                 return;
             }
             if (risk == Risk.Important && !await SafetyGuard.Ask(Navigation.XamlRoot, $"End {target.Name}?",

@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="Assets/Store/Square44x44Logo.scale-200.png" width="72" alt="CleanApp logo">
+<img src="Assets/Store/Square44x44Logo.scale-200.png" width="72" alt="Clearview logo">
 
-# CleanApp
+# Clearview
+
+### PC Cleaner, Search & Storage Insights
 
 **Free up disk space safely and see what your PC is really doing.**
 
@@ -15,11 +17,11 @@ A clean, fast, open-source cleaner, file manager and system monitor for Windows.
 ![WinUI 3](https://img.shields.io/badge/UI-WinUI%203-2E6B47)
 [![Stars](https://img.shields.io/github/stars/aryandas079/cleanup?style=social)](https://github.com/aryandas079/cleanup/stargazers)
 
-<img src="docs/images/dashboard.png" width="900" alt="CleanApp home screen with system overview, memory and storage">
+<img src="docs/images/dashboard.png" width="900" alt="Clearview home screen with system overview, memory and storage">
 
 </div>
 
-## Why CleanApp
+## Why Clearview
 
 - **Cleaning you can undo.** Cleaned files wait in **Recovery** for 7 days. **Simulate** shows what would be freed before anything is touched.
 - **Guard rails.** Critical Windows processes and system files are refused. Important ones ask first.
@@ -42,7 +44,7 @@ A clean, fast, open-source cleaner, file manager and system monitor for Windows.
 <details>
 <summary>Dark theme</summary>
 
-<img src="docs/images/dashboard-dark.png" width="900" alt="CleanApp home screen in the dark theme">
+<img src="docs/images/dashboard-dark.png" width="900" alt="Clearview home screen in the dark theme">
 
 </details>
 
@@ -91,7 +93,7 @@ The Store version keeps these in its package folder, and system-drive Recovery i
 
 Bug reports and ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in [SECURITY.md](SECURITY.md).
 
-**If CleanApp is useful to you, [give it a star](https://github.com/aryandas079/cleanup). It helps other people find it.**
+**If Clearview is useful to you, [give it a star](https://github.com/aryandas079/cleanup). It helps other people find it.**
 
 ## License
 

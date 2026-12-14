@@ -1,8 +1,8 @@
-# CleanApp privacy policy
+# Clearview privacy policy
 
 Last updated: 14 December 2026
 
-CleanApp works on your PC. It has no accounts, no advertising and no telemetry, and the developer does not collect or receive any of your data.
+Clearview works on your PC. It has no accounts, no advertising and no telemetry, and the developer does not collect or receive any of your data.
 
 ## What the app reads and stores on your PC
 

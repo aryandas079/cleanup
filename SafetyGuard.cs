@@ -146,7 +146,7 @@ internal static class SafetyGuard
     public static void ThrowIfCritical(string path)
     {
         if (Path(path) == Risk.Critical)
-            throw new IOException($"Windows needs this item, so CleanApp will not change it: {path}");
+            throw new IOException($"Windows needs this item, so Clearview will not change it: {path}");
     }
 
     // ---- Dialogs ----
@@ -159,7 +159,7 @@ internal static class SafetyGuard
             (paths.FirstOrDefault(p => Path(p) == Risk.Critical), paths.Where(p => Path(p) == Risk.Important).Take(4).ToList()));
         if (blocked != null)
         {
-            await Tell(root, "Blocked to protect Windows", $"{blocked}\n\nThis is a critical system file or folder. {action} it can stop Windows from working, so CleanApp does not allow it.");
+            await Tell(root, "Blocked to protect Windows", $"{blocked}\n\nThis is a critical system file or folder. {action} it can stop Windows from working, so Clearview does not allow it.");
             return false;
         }
         if (important.Count == 0) return true;
