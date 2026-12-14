@@ -19,6 +19,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         _loadingSettingsUi = false;
+        ThemeBrushes.Root = Content as FrameworkElement;
         // Tab pages are created with the window. x:Load deferral cannot be used here:
         // in a WinUI Window, FindName never realizes x:Load="False" elements, so the
         // page fields stayed null and the first switch to Memory/Storage/etc. crashed.

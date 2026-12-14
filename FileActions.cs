@@ -27,6 +27,7 @@ internal static class FileActions
                 {
                     await new ContentDialog
                     {
+                        RequestedTheme = ThemeBrushes.ActualTheme,
                         XamlRoot = root, Title = "Action unavailable", Content = error.Message, CloseButtonText = "Close"
                     }.ShowAsync();
                 }
@@ -87,6 +88,7 @@ internal static class FileActions
     {
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
             Title = "Permanently delete this file?",
             PrimaryButtonText = "Permanently delete",
@@ -109,6 +111,7 @@ internal static class FileActions
     {
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
             Title = "Permanently delete this folder?",
             PrimaryButtonText = "Permanently delete",

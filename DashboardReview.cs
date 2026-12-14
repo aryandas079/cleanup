@@ -20,9 +20,10 @@ public sealed partial class MainWindow
     {
         try
         {
-            var apps = await Task.Run(UsageReview.SoftwareList);
+            var (apps, uninstallers) = await Task.Run(() => (UsageReview.SoftwareList(), ReadUninstallers()));
             if (_lifetime.IsCancellationRequested) return;
             _apps = apps;
+            _uninstallers = uninstallers;
             int old = apps.Count(a => a.Days >= 30);
             AppsSummary.Text = $"{old} {(old == 1 ? "app" : "apps")} with last recorded launch 30+ days ago   ·   {apps.Count(a => a.Last == null)} unknown   ·   {apps.Count} installed";
             ShowApps();
@@ -61,7 +62,7 @@ public sealed partial class MainWindow
         }).ToList();
         ShowPage(AppResults, matches, app =>
         {
-            var grid = Columns(38, -1, 0, 12);
+            var grid = Columns(38, -1, 0, 0, 12);
             grid.ColumnSpacing = 12;
 
             var iconBadge = CreateAppIconBadge(string.IsNullOrEmpty(app.IconPath) ? ApplicationsService.ResolveAppIconByName(app.Name) : app.IconPath);
@@ -75,8 +76,28 @@ public sealed partial class MainWindow
             var ageText = Text(app.Age, true, 12);
             ageText.VerticalAlignment = VerticalAlignment.Center;
 
-            Place(grid, iconBadge, panel, ageText, Icon("\uE76C", 11));
+            _uninstallers.TryGetValue(app.Name, out var uninstaller);
+            var uninstallButton = new Button
+            {
+                Content = "Uninstall",
+                Padding = new Thickness(12, 4, 12, 4),
+                VerticalAlignment = VerticalAlignment.Center,
+                Visibility = uninstaller != null ? Visibility.Visible : Visibility.Collapsed
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(uninstallButton, $"Uninstall {app.Name}");
+            ToolTipService.SetToolTip(uninstallButton, $"Uninstall {app.Name}");
+
+            Place(grid, iconBadge, panel, ageText, uninstallButton, Icon("\uE76C", 11));
             var button = CreateSpacedCardButton(grid);
+            if (uninstaller != null)
+            {
+                uninstallButton.Click += async (_, _) => await UninstallUnusedAppAsync(uninstaller, uninstallButton);
+                var menu = new MenuFlyout();
+                var uninstallItem = new MenuFlyoutItem { Text = "Uninstall", Icon = new FontIcon { Glyph = "\uE74D" } };
+                uninstallItem.Click += async (_, _) => await UninstallUnusedAppAsync(uninstaller, uninstallButton);
+                menu.Items.Add(uninstallItem);
+                button.ContextFlyout = menu;
+            }
             button.Click += async (_, _) =>
             {
                 var details = new List<Detail> { new("Last recorded launch", app.Last?.ToString("f") ?? "Unknown"), new("Days since launch", app.Days?.ToString() ?? "Unknown") };
@@ -89,6 +110,72 @@ public sealed partial class MainWindow
             return button;
         }, 0);
     }
+    private Dictionary<string, InstalledAppInfo> _uninstallers = new(StringComparer.OrdinalIgnoreCase);
+
+    // Apps the "Unused software" list can offer to uninstall: Store packages, or programs
+    // that register an uninstall command. System components never appear in that list.
+    private static Dictionary<string, InstalledAppInfo> ReadUninstallers()
+    {
+        Dictionary<string, InstalledAppInfo> map = new(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var app in ApplicationsService.ReadInstalledApps())
+            {
+                bool removable = app.IsStoreApp
+                    ? !string.IsNullOrEmpty(app.StorePackageFullName)
+                    : !string.IsNullOrWhiteSpace(app.UninstallCommand) || !string.IsNullOrWhiteSpace(app.QuietUninstallCommand);
+                if (removable) map.TryAdd(app.Name, app);
+            }
+        }
+        catch (Exception) { }
+        return map;
+    }
+
+    private async Task UninstallUnusedAppAsync(InstalledAppInfo app, Button source)
+    {
+        var confirm = new ContentDialog
+        {
+            Title = $"Uninstall {app.Name}?",
+            Content = new TextBlock
+            {
+                Text = app.IsStoreApp
+                    ? $"{app.Name} will be removed from this PC."
+                    : $"The uninstaller for {app.Name} will open. Follow its steps to finish removing it.",
+                TextWrapping = TextWrapping.Wrap
+            },
+            PrimaryButtonText = "Uninstall",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            RequestedTheme = ThemeBrushes.ActualTheme,
+            XamlRoot = Dashboard.XamlRoot
+        };
+        if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+
+        source.IsEnabled = false;
+        source.Content = "Uninstalling…";
+        try
+        {
+            var (ok, message) = await ApplicationsService.RunUninstallerAsync(app);
+            if (_lifetime.IsCancellationRequested) return;
+            if (!ok) await Details("Uninstall result", [new Detail(app.Name, message)]);
+        }
+        catch (Exception ex)
+        {
+            await Details("Uninstall result", [new Detail(app.Name, ex.Message)]);
+        }
+        finally
+        {
+            if (!_lifetime.IsCancellationRequested)
+            {
+                source.IsEnabled = true;
+                source.Content = "Uninstall";
+            }
+        }
+        if (_lifetime.IsCancellationRequested) return;
+        await LoadSoftware();
+        if (_appsLoaded) _ = ReloadApplicationsAsync();
+    }
+
     private void Tips_Click(object sender, RoutedEventArgs args)
     {
         if (Toggle(TipsPanel, TipsArrow))

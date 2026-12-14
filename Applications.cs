@@ -408,6 +408,7 @@ public sealed partial class MainWindow
 
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             Title = app.Name,
             Content = new ScrollViewer { MaxHeight = 460, Content = stack },
             PrimaryButtonText = "Uninstall",
@@ -718,6 +719,7 @@ public sealed partial class MainWindow
                 {
                     var confirm = new ContentDialog
                     {
+                        RequestedTheme = ThemeBrushes.ActualTheme,
                         Title = $"Delete leftover '{l.Name}'?",
                         Content = $"This will permanently delete the folder and its contents ({Size(l.SizeBytes)}):\n{l.Location}",
                         PrimaryButtonText = "Delete",

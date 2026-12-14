@@ -150,7 +150,7 @@ public sealed partial class MainWindow
         bool isMedia = entry.SmartCategory is "Images" or "Videos" or "Audio";
         SpotBody.Background = isMedia
             ? new SolidColorBrush(entry.SmartCategory == "Images" ? Colors.Transparent : Colors.Black)
-            : (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"];
+            : ThemeBrushes.Get("CardBackgroundFillColorDefaultBrush");
         SpotBody.Children.Add(new ProgressRing { IsActive = true });
         try
         {
@@ -163,7 +163,7 @@ public sealed partial class MainWindow
         catch (Exception ex)
         {
             if (version != _spotVersion) return;
-            SpotBody.Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"];
+            SpotBody.Background = ThemeBrushes.Get("CardBackgroundFillColorDefaultBrush");
             SpotBody.Children.Clear();
             SpotBody.Children.Add(new TextBlock { Text = "Preview unavailable\n" + ex.Message, TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });

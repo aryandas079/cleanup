@@ -31,6 +31,7 @@ internal static class ExplorerDialogs
         };
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
             Title = title,
             Content = box,
@@ -57,6 +58,7 @@ internal static class ExplorerDialogs
 
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
             Title = "File or folder conflict",
             Content = stack,
@@ -104,6 +106,7 @@ internal static class ExplorerDialogs
         List<BulkRenamePreview> current = new();
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
             Title = $"Bulk rename ({entries.Count:N0} items)",
             PrimaryButtonText = "Apply rename",
@@ -280,6 +283,7 @@ internal static class ExplorerDialogs
 
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
             Title = "Custom tags & labels",
             Content = body,
@@ -309,6 +313,7 @@ internal static class ExplorerDialogs
 
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
             Title = "Smart organize folder",
             PrimaryButtonText = $"Organize {moves.Count:N0} files",
@@ -385,6 +390,7 @@ internal static class ExplorerDialogs
 
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
             Title = "Workspaces & saved sessions",
             Content = body,
@@ -449,6 +455,7 @@ internal static class ExplorerDialogs
         CommandPaletteItem? chosen = null;
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
             Title = "File tools",
             CloseButtonText = "Close",

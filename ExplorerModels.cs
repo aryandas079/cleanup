@@ -32,7 +32,7 @@ public sealed class ExplorerEntry
     public double ItemOpacity => IsHidden ? 0.62 : 1.0;
 
     public Brush IconBrush => string.IsNullOrEmpty(IconColorHex)
-        ? (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"]
+        ? ThemeBrushes.Get("AccentTextFillColorPrimaryBrush")
         : ExplorerColorPalette.BrushFromHex(IconColorHex);
     public Visibility ColorVisibility => string.IsNullOrEmpty(CustomColorHex) ? Visibility.Collapsed : Visibility.Visible;
     public Brush ColorDotBrush => ExplorerColorPalette.BrushFromHex(CustomColorHex);

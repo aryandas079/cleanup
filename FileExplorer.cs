@@ -223,11 +223,11 @@ public sealed partial class MainWindow
         void StyleBtn(Button btn, bool selected)
         {
             btn.Background = selected
-                ? (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"]
+                ? ThemeBrushes.Get("AccentFillColorDefaultBrush")
                 : new SolidColorBrush(Colors.Transparent);
             btn.Foreground = selected
                 ? new SolidColorBrush(Colors.White)
-                : (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"];
+                : ThemeBrushes.Get("TextFillColorPrimaryBrush");
             btn.BorderThickness = new Thickness(0);
         }
         StyleBtn(LayoutSingleBtn, _explorerLayoutMode == 1);

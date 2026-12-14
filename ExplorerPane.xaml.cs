@@ -96,8 +96,8 @@ public sealed partial class ExplorerPane : UserControl
     {
         _isActive = active;
         PaneSurface.BorderBrush = active && HasOtherPane?.Invoke() == true
-            ? (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"]
-            : (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"];
+            ? ThemeBrushes.Get("AccentTextFillColorPrimaryBrush")
+            : ThemeBrushes.Get("CardStrokeColorDefaultBrush");
         PaneSurface.BorderThickness = new Thickness(1);
     }
 
@@ -292,10 +292,10 @@ public sealed partial class ExplorerPane : UserControl
                 CornerRadius = new CornerRadius(6),
                 BorderThickness = new Thickness(selected ? 1 : 0),
                 Background = selected
-                    ? (Brush)Application.Current.Resources["CardBackgroundFillColorSecondaryBrush"]
+                    ? ThemeBrushes.Get("CardBackgroundFillColorSecondaryBrush")
                     : new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderBrush = selected
-                    ? (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"]
+                    ? ThemeBrushes.Get("CardStrokeColorDefaultBrush")
                     : new SolidColorBrush(Microsoft.UI.Colors.Transparent)
             };
             tabBtn.CanDrag = true;
@@ -346,8 +346,8 @@ public sealed partial class ExplorerPane : UserControl
         bool bookmarked = !atRoot && ExplorerStateStore.Shared.IsBookmarked(tab.Location);
         BookmarkIcon.Glyph = bookmarked ? "\uE735" : "\uE734";
         BookmarkIcon.Foreground = bookmarked
-            ? (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"]
-            : (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+            ? ThemeBrushes.Get("AccentTextFillColorPrimaryBrush")
+            : ThemeBrushes.Get("TextFillColorSecondaryBrush");
 
         var crumbs = new List<ExplorerCrumb> { new("This PC", "") };
         if (!atRoot)
@@ -451,8 +451,8 @@ public sealed partial class ExplorerPane : UserControl
         {
             var card = new Border
             {
-                Background = (Brush)Application.Current.Resources["CardBackgroundFillColorSecondaryBrush"],
-                BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+                Background = ThemeBrushes.Get("CardBackgroundFillColorSecondaryBrush"),
+                BorderBrush = ThemeBrushes.Get("CardStrokeColorDefaultBrush"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(14, 11, 14, 11)
@@ -468,7 +468,7 @@ public sealed partial class ExplorerPane : UserControl
             {
                 Glyph = "\uEDA2",
                 FontSize = 18,
-                Foreground = (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"],
+                Foreground = ThemeBrushes.Get("AccentTextFillColorPrimaryBrush"),
                 VerticalAlignment = VerticalAlignment.Center
             };
             var title = new TextBlock
@@ -482,7 +482,7 @@ public sealed partial class ExplorerPane : UserControl
             {
                 Text = drive.Format,
                 FontSize = 12,
-                Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+                Foreground = ThemeBrushes.Get("TextFillColorSecondaryBrush"),
                 VerticalAlignment = VerticalAlignment.Center
             };
             Grid.SetColumn(icon, 0);
@@ -497,7 +497,7 @@ public sealed partial class ExplorerPane : UserControl
             {
                 Text = $"{SystemData.Size(drive.Free)} free of {SystemData.Size(drive.Total)}   ·   {drive.Percent:0.0}% used",
                 FontSize = 12,
-                Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
+                Foreground = ThemeBrushes.Get("TextFillColorSecondaryBrush")
             };
 
             stack.Children.Add(header);
@@ -941,6 +941,7 @@ public sealed partial class ExplorerPane : UserControl
         {
             var dialog = new ContentDialog
             {
+                RequestedTheme = ThemeBrushes.ActualTheme,
                 XamlRoot = XamlRoot,
                 Title = $"Permanently delete {entries.Count:N0} items?",
                 PrimaryButtonText = "Permanently delete",

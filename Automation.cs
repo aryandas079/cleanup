@@ -444,6 +444,7 @@ public sealed partial class MainWindow
 
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             Title = isNew ? "Create Maintenance Rule" : "Edit Rule",
             Content = form,
             PrimaryButtonText = isNew ? "Create rule" : "Save changes",

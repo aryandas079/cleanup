@@ -17,7 +17,7 @@ public sealed partial class MainWindow
     private readonly CancellationTokenSource _lifetime = new();
     private bool _started;
     private readonly Dictionary<string, Action<Meter>> _meters = new();
-    private static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
+    private static Brush Brush(string key) => ThemeBrushes.Get(key);
     private static TextBlock Text(string value, bool secondary = false, double size = 14)
     {
         var text = new TextBlock { Text = value, FontSize = size, VerticalAlignment = VerticalAlignment.Center,
@@ -79,7 +79,7 @@ public sealed partial class MainWindow
             var label = Text(item.Name, false, 13);
             label.FontWeight = new FontWeight { Weight = 500 };
             var arrow = Icon("\uE76C", 10);
-            arrow.Foreground = Brush("TextFillColorTertiaryBrush");
+            arrow.Foreground = Brush("TextFillColorSecondaryBrush");
             Place(grid, label, summary, arrow);
             var button = RowButton(grid);
             button.IsEnabled = false;
@@ -132,7 +132,7 @@ public sealed partial class MainWindow
         var title = Text(name, false, 13);
         title.FontWeight = new FontWeight { Weight = 500 };
         var arrow = Icon("\uE76C", 10);
-        arrow.Foreground = Brush("TextFillColorTertiaryBrush");
+        arrow.Foreground = Brush("TextFillColorSecondaryBrush");
         Place(header, title, value, arrow);
         panel.Children.Add(header);
         var model = Text("", true, 12);
@@ -192,7 +192,7 @@ public sealed partial class MainWindow
         contents.Children.Add(progress);
         contents.Children.Add(value);
         var arrow = Icon("\uE76C", 10);
-        arrow.Foreground = Brush("TextFillColorTertiaryBrush");
+        arrow.Foreground = Brush("TextFillColorSecondaryBrush");
         Place(layout, driveIcon, contents, arrow);
         var button = RowButton(layout);
         button.IsEnabled = false;
@@ -309,6 +309,7 @@ public sealed partial class MainWindow
         }
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = Dashboard.XamlRoot, Title = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, MaxLines = 2,
                 TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 20, FontWeight = new FontWeight { Weight = 600 } }, CloseButtonText = "Close",
             Content = new ScrollViewer { Content = body, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(0, 0, 12, 0),
@@ -352,7 +353,7 @@ public sealed partial class MainWindow
         }
         var status = Text("Reading system counters…", true, 12);
         body.Children.Add(status);
-        var dialog = new ContentDialog { XamlRoot = Dashboard.XamlRoot, Title = "Live telemetry", Content = body, CloseButtonText = "Close" };
+        var dialog = new ContentDialog { RequestedTheme = ThemeBrushes.ActualTheme, XamlRoot = Dashboard.XamlRoot, Title = "Live telemetry", Content = body, CloseButtonText = "Close" };
         using var token = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         var sampling = Sample();
         await dialog.ShowAsync();

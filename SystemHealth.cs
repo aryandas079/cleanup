@@ -542,6 +542,7 @@ public sealed partial class MainWindow
 
         var dialog = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             Title = "Battery report",
             Content = new ScrollViewer { MaxHeight = 460, Width = Math.Clamp(HealthPage.XamlRoot.Size.Width - 120, 280, 470), Content = stack },
             PrimaryButtonText = "Open Windows report",

@@ -1077,13 +1077,9 @@
                             <StackPanel Spacing="18">
                                 <StackPanel Spacing="4">
                                     <TextBlock Text="Star &amp; Support CleanApp" FontSize="22" FontWeight="SemiBold" />
-                                    <TextBlock Text="Star our app on GitHub and rate us on the Microsoft Store after release to support continued development." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="14" TextWrapping="Wrap" />
+                                    <TextBlock Text="Star our app on GitHub to support continued development." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="14" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Grid ColumnSpacing="16">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
                                     <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
                                         <Grid ColumnSpacing="14">
                                             <Grid.ColumnDefinitions>
@@ -1099,25 +1095,6 @@
                                                 <TextBlock Text="aryandas079/cleanup" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" />
                                             </StackPanel>
                                             <Button Grid.Column="2" Content="Star on GitHub" Style="{ThemeResource AccentButtonStyle}" Click="OpenExternalUrl_Click" Tag="https://github.com/aryandas079/cleanup" VerticalAlignment="Center" />
-                                        </Grid>
-                                    </Border>
-                                    <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
-                                        <Grid ColumnSpacing="14">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Width="42" Height="42" CornerRadius="10" Background="{ThemeResource SubtleFillColorTertiaryBrush}" VerticalAlignment="Center">
-                                                <FontIcon Glyph="&#xE719;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Text="Rate on Microsoft Store" FontSize="16" FontWeight="SemiBold" />
-                                                <TextBlock Text="Star &amp; review our app after official release" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                            <Border Grid.Column="2" Background="{ThemeResource SubtleFillColorTertiaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" VerticalAlignment="Center">
-                                                <TextBlock Text="After release" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                            </Border>
                                         </Grid>
                                     </Border>
                                 </Grid>

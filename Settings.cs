@@ -211,6 +211,7 @@ public sealed partial class MainWindow
     {
         var confirm = new ContentDialog
         {
+            RequestedTheme = ThemeBrushes.ActualTheme,
             Title = "Reset settings to defaults?",
             Content = "Theme, backdrop, refresh interval, and preference toggles will return to their default values.",
             PrimaryButtonText = "Reset",

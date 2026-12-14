@@ -21,7 +21,7 @@ public sealed partial class MainWindow
     private FrameworkElement StyledText(string title, string text, bool markdown)
     {
         var block = new TextBlock { IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap };
-        var accent = (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"];
+        var accent = ThemeBrushes.Get("AccentTextFillColorPrimaryBrush");
         if (markdown)
         {
             bool code = false;
@@ -99,7 +99,7 @@ public sealed partial class MainWindow
         var slider = new Slider { Minimum = -180, Maximum = 180, Value = 30, Header = "Rotate" };
         var lines = edges.Select(edge =>
         {
-            var line = new Line { Stroke = (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"], StrokeThickness = 1 };
+            var line = new Line { Stroke = ThemeBrushes.Get("AccentTextFillColorPrimaryBrush"), StrokeThickness = 1 };
             canvas.Children.Add(line);
             return (edge, line);
         }).ToArray();
