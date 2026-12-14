@@ -32,6 +32,7 @@ internal sealed class InstalledAppInfo
     public required long EstimatedBytes { get; init; }
     public long? ActualDiskBytes { get; set; }
     public DateTime? LastUsed { get; init; }
+    public DateTime? InstalledOn { get; init; }
 
     public long DisplayBytes => ActualDiskBytes ?? EstimatedBytes;
     public int? DaysSinceUse => LastUsed.HasValue ? Math.Max(0, (DateTime.Today - LastUsed.Value.Date).Days) : null;
@@ -216,7 +217,10 @@ internal static class ApplicationsService
                         IsStoreApp = false,
                         StorePackageFullName = "",
                         EstimatedBytes = estKb * 1024,
-                        LastUsed = lastUsed
+                        LastUsed = lastUsed,
+                        InstalledOn = DateTime.TryParseExact(Get("InstallDate"), "yyyyMMdd",
+                            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var installed)
+                            ? installed : null
                     };
 
                     if (!apps.TryGetValue(name, out var prev) ||
@@ -275,7 +279,8 @@ internal static class ApplicationsService
                         IsStoreApp = true,
                         StorePackageFullName = pkg.Id.FullName,
                         EstimatedBytes = 0,
-                        LastUsed = last
+                        LastUsed = last,
+                        InstalledOn = InstalledDate(pkg)
                     };
                 }
                 catch { }
@@ -284,6 +289,12 @@ internal static class ApplicationsService
         catch { }
 
         return [.. apps.Values.OrderByDescending(a => a.DisplayBytes).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private static DateTime? InstalledDate(Windows.ApplicationModel.Package pkg)
+    {
+        try { return pkg.InstalledDate.LocalDateTime; }
+        catch { return null; }
     }
 
     internal static long MeasureDirectoryBytes(string folder, CancellationToken ct = default)

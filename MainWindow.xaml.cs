@@ -25,6 +25,7 @@ public sealed partial class MainWindow : Window
         // page fields stayed null and the first switch to Memory/Storage/etc. crashed.
         InitializeStorage();
         InitializeAutomationScheduler();
+        InitializeInsights();
         _minimumWindowSize = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
         Navigation.PaneDisplayMode = AppSettingsStore.Current.ExpandSidebarOnLaunch
             ? NavigationViewPaneDisplayMode.Left

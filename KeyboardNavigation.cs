@@ -69,7 +69,7 @@ public sealed partial class MainWindow
             ("Ctrl+F", "Search"),
             ("↓", "Focus results"),
             ("Esc", "Leave search or clear selection"),
-            ("Ctrl+K", "Tools"),
+            ("Ctrl+K", "Search everything, including file tools"),
             ("F5", "Refresh"),
             ("Ctrl+H", "Show hidden items"),
             ("Ctrl+D", "Bookmark folder"),
@@ -103,6 +103,7 @@ public sealed partial class MainWindow
             ("Right arrow", "Enter a page from the menu"),
             ("F6", "Switch menu and page, or cycle file panes"));
         Group("Navigation",
+            ("Ctrl+K", "Search every feature and action"),
             ("Tab / Shift+Tab", "Next / previous control"),
             ("Arrow keys", "Move between controls"),
             ("Enter / Space", "Activate a button"),
@@ -203,6 +204,12 @@ public sealed partial class MainWindow
             return;
         }
 
+        if (ctrl && !alt && key == VirtualKey.K)
+        {
+            e.Handled = true;
+            if (!e.KeyStatus.WasKeyDown) _ = OpenGlobalPaletteAsync();
+            return;
+        }
         bool menu = !KeyboardFocus.Inside(focused, PageBackground);
         if (key == VirtualKey.F1)
         {

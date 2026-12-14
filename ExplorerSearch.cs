@@ -46,6 +46,10 @@ internal static class ExplorerSearchEngine
             SearchContent = input.SearchContent,
             ColorHex = input.ColorHex,
             Tag = input.Tag,
+            MinBytes = input.MinBytes,
+            MaxBytes = input.MaxBytes,
+            ModifiedBeforeUtc = input.ModifiedBeforeUtc,
+            ModifiedAfterUtc = input.ModifiedAfterUtc,
             TimestampUtc = DateTime.UtcNow
         };
 
@@ -74,6 +78,7 @@ internal static class ExplorerSearchEngine
             clone.Text = spoken.Groups[4].Value;
             return clone;
         }
+        if (!clone.Text.Contains(':') && SmartQuery.Apply(clone)) return clone;
         var remaining = new List<string>();
         foreach (var token in clone.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -124,7 +129,11 @@ internal static class ExplorerSearchEngine
 
         var extensions = ParseExtensions(query.Extension);
         var (minSize, maxSize) = ParseSizeRange(query.SizePreset);
+        if (query.MinBytes is { } smallest) minSize = Math.Max(minSize ?? 0, smallest);
+        if (query.MaxBytes is { } largest) maxSize = Math.Min(maxSize ?? long.MaxValue, largest);
         DateTime? minDateUtc = ParseDateCutoff(query.DatePreset);
+        if (query.ModifiedAfterUtc is { } after && (minDateUtc == null || after > minDateUtc)) minDateUtc = after;
+        DateTime? maxDateUtc = query.ModifiedBeforeUtc;
         var roots = await Task.Run(() => ResolveRoots(query.Scope, currentLocation), token);
         var store = ExplorerStateStore.Shared;
 
@@ -204,6 +213,7 @@ internal static class ExplorerSearchEngine
                         folder && (extensions != null || minSize.HasValue || maxSize.HasValue || query.SearchContent)) return true;
                     long bytes = folder ? 0 : ((FileInfo)info).Length;
                     if (bytes < minSize || bytes > maxSize || info.LastWriteTimeUtc < minDateUtc ||
+                        maxDateUtc.HasValue && (folder || info.LastWriteTimeUtc > maxDateUtc) ||
                         query.SearchContent && !MatchContent(path, bytes) || !seen.TryAdd(path, 0)) return true;
                     var meta = store.GetMeta(path);
                     if (Interlocked.Increment(ref count) > maxResults) return false;
@@ -301,6 +311,8 @@ internal static class ExplorerSearchEngine
                                 if (maxSize.HasValue && (isDir || bytes > maxSize.Value))
                                     return null;
                                 if (minDateUtc.HasValue && writeUtc < minDateUtc.Value)
+                                    return null;
+                                if (maxDateUtc.HasValue && (isDir || writeUtc > maxDateUtc.Value))
                                     return null;
                                 if (!string.IsNullOrEmpty(query.ColorHex) &&
                                     !string.Equals(meta?.ColorHex, query.ColorHex, StringComparison.OrdinalIgnoreCase))

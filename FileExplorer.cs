@@ -760,7 +760,8 @@ public sealed partial class MainWindow
         if (_searchPane == _activePane) _globalSearchCts?.Cancel();
         var text = GlobalSearchBox.Text.Trim();
         if (text.Length < 2 || SearchContentToggle.IsChecked == true || SearchRegexToggle.IsChecked == true ||
-            text.Contains(':') || text.StartsWith("find ", StringComparison.OrdinalIgnoreCase) || text.StartsWith("show ", StringComparison.OrdinalIgnoreCase))
+            text.Contains(':') || text.StartsWith("find ", StringComparison.OrdinalIgnoreCase) || text.StartsWith("show ", StringComparison.OrdinalIgnoreCase) ||
+            SmartQuery.Looks(text))
         {
             _activePane.ExitSearchMode();
             return;
@@ -806,7 +807,8 @@ public sealed partial class MainWindow
         bool completed = false;
         var targetPane = _activePane;
         _searchPane = targetPane;
-        string label = query.SummaryText;
+        // Show what the query was understood as, e.g. "Videos · over 2 GB · not changed since …".
+        string label = ExplorerSearchEngine.ResolveInlineDirectives(query).SummaryText;
         targetPane.ShowSearchResults(label, new List<ExplorerEntry>(), loading: true);
 
         try
@@ -816,7 +818,7 @@ public sealed partial class MainWindow
                 targetPane.CurrentLocation,
                 batch => DispatcherQueue.TryEnqueue(() =>
                 {
-                    if (!completed && !cts.IsCancellationRequested && _globalSearchCts == cts)
+                    if (!completed && !cts.IsCancellationRequested && _globalSearchCts == cts && !_lifetime.IsCancellationRequested)
                         targetPane.ShowSearchResults(label, batch, loading: true);
                 }),
                 cts.Token);
@@ -1018,7 +1020,10 @@ public sealed partial class MainWindow
 
     private async void CommandPalette_Click(object sender, RoutedEventArgs e) => await OpenCommandPaletteAsync();
 
-    private async Task OpenCommandPaletteAsync()
+    private async Task OpenCommandPaletteAsync() =>
+        await ExplorerDialogs.ShowCommandPaletteAsync(FilesPage.XamlRoot, FilesPaletteItems());
+
+    private List<ExplorerDialogs.CommandPaletteItem> FilesPaletteItems()
     {
         var items = new List<ExplorerDialogs.CommandPaletteItem>
         {
@@ -1076,7 +1081,7 @@ public sealed partial class MainWindow
         }
 
         items.InsertRange(0, FileTools());
-        await ExplorerDialogs.ShowCommandPaletteAsync(FilesPage.XamlRoot, items);
+        return items;
     }
 
     private void OpenSectionByTag(string tag)

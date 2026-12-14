@@ -388,6 +388,10 @@ public sealed partial class MainWindow
             openExe.Click += (_, _) => OpenPathInShell("/select,\"" + app.ExecutablePath + "\"", isExplorerArg: true);
             actionsRow.Children.Add(openExe);
         }
+        bool showFootprint = false;
+        var footprintBtn = new Button { Content = "Footprint" };
+        ToolTipService.SetToolTip(footprintBtn, "Every folder this app uses, across drives");
+        actionsRow.Children.Add(footprintBtn);
         if (matchingCache != null)
         {
             var cleanCacheBtn = new Button { Content = $"Clean cache ({Size(matchingCache.CacheBytes)})" };
@@ -417,7 +421,13 @@ public sealed partial class MainWindow
             XamlRoot = ApplicationsPage.XamlRoot
         };
 
+        footprintBtn.Click += (_, _) => { showFootprint = true; dialog.Hide(); };
         var choice = await dialog.ShowAsync();
+        if (showFootprint)
+        {
+            await ShowFootprint(app);
+            return;
+        }
         if (choice == ContentDialogResult.Primary)
         {
             AppsHeroSubtitle.Text = $"Uninstalling {app.Name}…";

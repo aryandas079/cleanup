@@ -48,6 +48,7 @@ The first scan, enumerating virtual or network drives, regex, content search and
 - **Password vault** writes a separate `.clvault` file alongside the original. The original stays readable. Unlocking creates a new plaintext folder. The format uses AES-GCM with a PBKDF2-derived key. The input limit is 32 MiB. Keep the password and a verified backup. The format has no recovery key or independent security audit.
 - **Create snapshot** stores unencrypted content and manifests under `%LOCALAPPDATA%\CleanApp\Files\Versions`. Identical content is reused across versions of the same source path. There is no automatic pruning. Snapshots omit links, ACLs, alternate data streams and file timestamps. Restore writes into a new folder. These local copies do not protect against loss of the device.
 - Bookmarks, paths, metadata, search history, view settings and command preferences are stored under `%LOCALAPPDATA%\CleanApp`. Open and clipboard histories are session-only.
+- Scan snapshots for What changed live in `%LOCALAPPDATA%\CleanApp\History` (the last 8 per drive). Cleanup moves files to `%LOCALAPPDATA%\CleanApp\Recovery` on the system drive and to a hidden `.cleanup\Recovery` folder at the root of other drives. Recovery keeps them for 7 days, then deletes them at the next launch. Shift+Delete in Files is still a permanent delete.
 
 ## Verification
 
@@ -63,6 +64,12 @@ For the UI smoke test, build a separate standard-user executable. Keep the produ
 (Get-Content app.manifest -Raw).Replace('requireAdministrator','asInvoker') | Set-Content obj\ExplorerTest.manifest
 MSBuild.exe CleanApp.csproj /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:IntermediateOutputPath=obj\ExplorerTestBuild\ /p:ApplicationManifest=obj\ExplorerTest.manifest /p:OutDir=bin\ExplorerTest\
 powershell.exe -NoProfile -File .\Tests\Explorer.UI.ps1 -Keyboard
+```
+
+`Tests\Features.UI.ps1` uses the same test build to check the Ctrl+K palette, System timeline, What changed, Recovery and smart search. It sends keys, so it brings the test window to the front.
+
+```powershell
+powershell.exe -NoProfile -File .\Tests\Features.UI.ps1
 ```
 
 Keep the test intermediate path separate so an incremental Release build cannot reuse the test manifest. The optional keyboard test uses a temporary folder in obj, a new tab, and the test window in the foreground. Run `Tests\Explorer.Index.ps1` with PowerShell 7.6+ to time the project directory and check name updates and cancellation. It does not exercise privileged actions, external services, hardware-dependent features or all preview formats.

@@ -73,10 +73,16 @@ public sealed partial class MainWindow
 
     internal void OpenCleanupTarget(string targetPath)
     {
-        if (string.IsNullOrWhiteSpace(targetPath)) return;
+        if (OpenStorageAt(targetPath)) ReviewDirectory();
+    }
+
+    // Shows a folder in Storage, starting or reusing that drive's scan.
+    internal bool OpenStorageAt(string targetPath)
+    {
+        if (string.IsNullOrWhiteSpace(targetPath)) return false;
         if (targetPath.Length == 2 && targetPath[1] == ':') targetPath += "\\";
         var root = Path.GetPathRoot(targetPath);
-        if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return;
+        if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return false;
 
         _activeDisk = new DiskLocation(root)
         {
@@ -85,7 +91,8 @@ public sealed partial class MainWindow
         DiskLabel.Text = $"Disk   ·   {root}";
         AutomationProperties.SetName(DiskPicker, $"Change disk, current drive {root}");
 
-        foreach (var entry in Navigation.MenuItems)
+        if (StoragePage.Visibility == Visibility.Visible) ShowStorage();
+        else foreach (var entry in Navigation.MenuItems)
         {
             if (entry is NavigationViewItem item && item.Tag is string tag && tag == "Storage")
             {
@@ -93,7 +100,7 @@ public sealed partial class MainWindow
                 break;
             }
         }
-        ReviewDirectory();
+        return true;
     }
     private DiskLocation? _activeDisk;
     private CancellationTokenSource? _storageScan;
@@ -119,6 +126,7 @@ public sealed partial class MainWindow
         });
         if (_lifetime.IsCancellationRequested) return;
         _results = null;
+        UpdateRecoveryLink();
         if (_activeDisk?.Root == root && _storageScan == null && StoragePage?.Visibility == Visibility.Visible)
             ShowStorage();
     }
@@ -237,7 +245,11 @@ public sealed partial class MainWindow
                     return StorageReader.Read(path, totals, token, progress, path == disk.Root ? preview : null, scan.Cleanup);
             }, token);
             token.ThrowIfCancellationRequested();
-            if (path == disk.Root) scan.RootScanned = true;
+            if (path == disk.Root)
+            {
+                scan.RootScanned = true;
+                SaveScanSnapshot(disk.Root, totals);
+            }
             var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(StoragePage.XamlRoot) as Button;
             bool restore = KeyboardFocus.Inside(focused, StorageRows) || KeyboardFocus.Inside(focused, StorageBar);
             DrawUsage(disk, result);
@@ -342,22 +354,30 @@ public sealed partial class MainWindow
         {
             var file = new CleanupItem(entry.Path, "File", "Check that you no longer need this file.",
                 entry.Bytes, entry.WrittenUtc, entry.CreatedUtc);
-            if (!await FileActions.ConfirmDelete(StoragePage.XamlRoot, file) || _lifetime.IsCancellationRequested) return;
+            var flags = await Task.Run(() => Dependencies.Check(new[] { entry.Path }, CancellationToken.None));
+            var choice = await FileActions.ConfirmCleanup(StoragePage.XamlRoot, "Clean up this file?",
+                $"{entry.Path}\n\n{Size(entry.Bytes)}\nModified {entry.WrittenUtc.ToLocalTime():g}",
+                flags.TryGetValue(entry.Path, out var reason) ? $"Another app may need this file: {reason}." : null);
+            if (choice == null || _lifetime.IsCancellationRequested) return;
             if (_activeDisk != disk || disk.Path != directory || _driveSizes.GetValueOrDefault(disk.Root) != scan)
                 throw new IOException("The storage location changed. No file was deleted.");
-            try { await Task.Run(() => PermanentDeletion.Delete(directory, file)); }
+            var recovery = choice == true ? null : Quarantine.NewBatch(Path.GetFileName(entry.Path));
+            try { await Task.Run(() => PermanentDeletion.Delete(directory, file, recovery)); }
             catch (System.ComponentModel.Win32Exception error) { throw new IOException(error.Message, error); }
             OnFilesDeleted(scan.Cleanup, [file]);
         }
 
         async Task DeleteFolder(StorageEntry entry)
         {
-            if (!await FileActions.ConfirmDeleteFolder(StoragePage.XamlRoot, entry.Path, entry.Bytes) ||
-                _lifetime.IsCancellationRequested) return;
+            var choice = await FileActions.ConfirmCleanup(StoragePage.XamlRoot, "Clean up this folder?",
+                $"{entry.Path}\n\n{Size(entry.Bytes)}\n\nEverything inside the folder is cleaned up.",
+                await FolderWarning(entry.Path));
+            if (choice == null || _lifetime.IsCancellationRequested) return;
             if (_activeDisk != disk || disk.Path != directory || _driveSizes.GetValueOrDefault(disk.Root) != scan)
                 throw new IOException("The storage location changed. No folder was deleted.");
+            var recovery = choice == true ? null : Quarantine.NewBatch(entry.Path);
             (int deletedFiles, long deletedBytes, int failed) outcome;
-            try { outcome = await Task.Run(() => PermanentDeletion.DeleteFolder(directory, entry.Path)); }
+            try { outcome = await Task.Run(() => PermanentDeletion.DeleteFolder(directory, entry.Path, recovery)); }
             catch (System.ComponentModel.Win32Exception error) { throw new IOException(error.Message, error); }
 
             await Task.Run(() =>
@@ -377,6 +397,7 @@ public sealed partial class MainWindow
             });
             if (_lifetime.IsCancellationRequested) return;
             _results = null;
+            UpdateRecoveryLink();
             if (_activeDisk?.Root == disk.Root && _storageScan == null && StoragePage.Visibility == Visibility.Visible)
                 ShowStorage();
             if (outcome.failed > 0)

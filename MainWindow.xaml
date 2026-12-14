@@ -11,7 +11,8 @@
         IsSettingsVisible="False"
         IsPaneOpen="False"
         OpenPaneLength="240"
-        SelectionChanged="Navigation_SelectionChanged">
+        SelectionChanged="Navigation_SelectionChanged"
+        ItemInvoked="Navigation_ItemInvoked">
         <NavigationView.MenuItems>
             <NavigationViewItem Content="Dashboard" Tag="Dashboard" Icon="Home" />
             <NavigationViewItem Content="Memory" Tag="Memory" Icon="Library" />
@@ -24,6 +25,8 @@
             <NavigationViewItem Content="Settings" Tag="Settings"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE713;" /></NavigationViewItem.Icon></NavigationViewItem>
         </NavigationView.MenuItems>
         <NavigationView.FooterMenuItems>
+            <NavigationViewItem x:Name="PaletteNavItem" Content="Search everything" Tag="Palette" SelectsOnInvoked="False"
+                                ToolTipService.ToolTip="Search every feature and action (Ctrl+K)" AutomationProperties.AutomationId="PaletteNavItem"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE721;" /></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem Content="About" Tag="About"><NavigationViewItem.Icon><FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE946;" /></NavigationViewItem.Icon></NavigationViewItem>
         </NavigationView.FooterMenuItems>
         <Grid x:Name="PageBackground">
@@ -61,6 +64,7 @@
                             <Button x:Name="HealthRefreshButton" Click="RefreshHealth_Click" ToolTipService.ToolTip="Refresh health readings (F5)" AutomationProperties.Name="Refresh health readings">
                                 <FontIcon Glyph="&#xE72C;" FontSize="14" />
                             </Button>
+                            <Button x:Name="HealthTimelineButton" Content="Timeline" Click="Timeline_Click" ToolTipService.ToolTip="Installs, storage changes, crashes and slow boots in order" />
                             <Button Content="Shortcuts  ·  F1" Click="HealthShortcuts_Click" />
                         </StackPanel>
                         <StackPanel x:Name="NetworkActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
@@ -168,6 +172,12 @@
                                     <Button Grid.Column="4" x:Name="StorageRefresh" Content="Refresh" />
                                 </Grid>
                                 <TextBlock x:Name="StorageStatus" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <StackPanel x:Name="StorageInsights" Orientation="Horizontal" Spacing="2" Margin="-11,-8,0,-6">
+                                    <HyperlinkButton x:Name="WhatChangedLink" Content="What changed?" Click="WhatChanged_Click"
+                                                     ToolTipService.ToolTip="Compare this drive with its previous scan" />
+                                    <HyperlinkButton x:Name="RecoveryLink" Content="Recovery" Click="Recovery_Click" Visibility="Collapsed"
+                                                     ToolTipService.ToolTip="Restore files that were cleaned up" />
+                                </StackPanel>
                                 <ProgressBar x:Name="StorageProgress" Visibility="Collapsed" />
                                 <Border CornerRadius="8">
                                     <Grid x:Name="StorageBar" Height="44" />

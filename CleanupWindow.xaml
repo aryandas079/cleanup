@@ -34,12 +34,15 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="Summary" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <Button x:Name="DeleteAll" Grid.Column="1" Click="DeleteAll_Click" IsEnabled="False" Style="{ThemeResource AccentButtonStyle}">
+                <Button x:Name="SimulateButton" Grid.Column="1" Content="Simulate" Click="Simulate_Click" IsEnabled="False"
+                        ToolTipService.ToolTip="Estimate the space a cleanup frees, without deleting anything"/>
+                <Button x:Name="DeleteAll" Grid.Column="2" Click="DeleteAll_Click" IsEnabled="False" Style="{ThemeResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE74D;" FontSize="14"/>
-                        <TextBlock x:Name="DeleteLabel" Text="Permanently delete"/>
+                        <TextBlock x:Name="DeleteLabel" Text="Clean up"/>
                     </StackPanel>
                 </Button>
             </Grid>
@@ -68,7 +71,7 @@
                                     <TextBlock Text="{x:Bind Path}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="{x:Bind Size}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                <Button Grid.Column="2" Content="Permanently delete" Click="Cleanup_Click" VerticalAlignment="Center"
+                                <Button Grid.Column="2" Content="Clean up" Click="Cleanup_Click" VerticalAlignment="Center"
                                         AutomationProperties.HelpText="{x:Bind Path}" />
                             </Grid>
                         </DataTemplate>
@@ -77,6 +80,6 @@
                 <TextBlock x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </Grid>
         </Border>
-        <TextBlock Grid.Row="4" x:Name="Notice" Text="Review each file carefully. Confirmed deletions bypass the Recycle Bin." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
+        <TextBlock Grid.Row="4" x:Name="Notice" Text="Cleaned files stay in Recovery for 7 days, then they are deleted for good." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
     </Grid>
 </Window>

@@ -409,13 +409,16 @@ internal static class ExplorerDialogs
 
     internal sealed record CommandPaletteItem(string Title, string Subtitle, string Glyph, Action Execute);
 
-    internal static async Task ShowCommandPaletteAsync(XamlRoot root, List<CommandPaletteItem> items)
+    internal static async Task ShowCommandPaletteAsync(XamlRoot root, List<CommandPaletteItem> items,
+        string title = "File tools", string? placeholder = null, Func<string, CommandPaletteItem?>? typed = null)
     {
         var box = new TextBox
         {
-            PlaceholderText = "Type a command, folder, bookmark, workspace, or saved search…",
+            PlaceholderText = placeholder ?? "Type a command, folder, bookmark, workspace, or saved search…",
             MinWidth = 430
         };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(box, "CommandPaletteBox");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, box.PlaceholderText);
         var list = new ListView
         {
             MaxHeight = 320,
@@ -426,11 +429,19 @@ internal static class ExplorerDialogs
         void Refresh()
         {
             string q = box.Text.Trim();
+            var words = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             visible = string.IsNullOrEmpty(q)
                 ? items.ToList()
-                : items.Where(i =>
-                    i.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    i.Subtitle.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+                : items.Where(i => words.All(w =>
+                    i.Title.Contains(w, StringComparison.OrdinalIgnoreCase) ||
+                    i.Subtitle.Contains(w, StringComparison.OrdinalIgnoreCase)))
+                    .OrderBy(i => i.Title.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 0 : i.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ? 1 : 2)
+                    .ToList();
+            if (q.Length > 0 && typed?.Invoke(q) is { } extra)
+            {
+                if (visible.Count == 0 || SmartQuery.Looks(q)) visible.Insert(0, extra);
+                else visible.Add(extra);
+            }
 
             list.Items.Clear();
             foreach (var item in visible.Take(120))
@@ -457,7 +468,7 @@ internal static class ExplorerDialogs
         {
             RequestedTheme = ThemeBrushes.ActualTheme,
             XamlRoot = root,
-            Title = "File tools",
+            Title = title,
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.None
         };

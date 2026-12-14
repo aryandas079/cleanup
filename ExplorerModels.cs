@@ -121,6 +121,10 @@ public sealed class ExplorerSearchQuery
     public bool SearchContent { get; set; }
     public string? ColorHex { get; set; }
     public string? Tag { get; set; }
+    public long? MinBytes { get; set; }
+    public long? MaxBytes { get; set; }
+    public DateTime? ModifiedBeforeUtc { get; set; }
+    public DateTime? ModifiedAfterUtc { get; set; }
     public DateTime TimestampUtc { get; set; } = DateTime.UtcNow;
 
     public string SummaryText
@@ -137,6 +141,7 @@ public sealed class ExplorerSearchQuery
             if (DatePreset != "Any") parts.Add(DatePreset);
             if (!string.IsNullOrEmpty(ColorHex)) parts.Add(ExplorerColorPalette.NameForHex(ColorHex));
             if (!string.IsNullOrWhiteSpace(Tag)) parts.Add($"#{Tag}");
+            if (SmartQuery.Describe(this) is { Length: > 0 } smart) parts.Add(smart);
             parts.Add(Scope switch
             {
                 ExplorerSearchScope.CurrentDrive => "Current drive",

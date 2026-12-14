@@ -71,7 +71,7 @@ internal static class FileActions
         if (delete != null)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
-            Add("Permanently delete…", "\uE74D", delete);
+            Add("Clean up…", "\uE74D", delete);
         }
         return menu;
     }
@@ -105,6 +105,34 @@ internal static class FileActions
             }
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    // Cleanup confirmation. Files go to Recovery unless the person ticks the box to free the
+    // space right away. Returns null when cancelled, true when the deletion is permanent.
+    internal static async Task<bool?> ConfirmCleanup(XamlRoot root, string title, string details, string? warning = null)
+    {
+        var skip = new CheckBox { Content = "Skip Recovery and free the space now (cannot be undone)" };
+        var body = new StackPanel { Spacing = 12 };
+        body.Children.Add(new TextBlock { Text = details, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap });
+        if (warning != null)
+            body.Children.Add(new TextBlock { Text = warning, TextWrapping = TextWrapping.Wrap,
+                Foreground = ThemeBrushes.Get("SystemFillColorCautionBrush") });
+        body.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = ThemeBrushes.Get("TextFillColorSecondaryBrush"),
+            Text = $"Cleaned files stay in Recovery for {Quarantine.RetentionDays} days so you can restore them, then they are deleted for good." });
+        body.Children.Add(skip);
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = ThemeBrushes.ActualTheme,
+            XamlRoot = root,
+            Title = title,
+            PrimaryButtonText = "Clean up",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            Content = new ScrollViewer { MaxHeight = Math.Max(120, root.Size.Height - 260), Content = body }
+        };
+        skip.Click += (_, _) => dialog.PrimaryButtonText = skip.IsChecked == true ? "Permanently delete" : "Clean up";
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return null;
+        return skip.IsChecked == true;
     }
 
     internal static async Task<bool> ConfirmDeleteFolder(XamlRoot root, string path, long bytes)

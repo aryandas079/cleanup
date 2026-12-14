@@ -30,7 +30,8 @@ internal static class PermanentDeletion
         string directory,
         CleanupItem[] files,
         CancellationToken token,
-        IProgress<(int Done, int Skipped)> progress)
+        IProgress<(int Done, int Skipped)> progress,
+        string? recoveryBatch = null)
     {
         var deleted = new List<CleanupItem>();
         var pruneDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -44,7 +45,7 @@ internal static class PermanentDeletion
             if (token.IsCancellationRequested) break;
             try
             {
-                Delete(directory, item);
+                Delete(directory, item, recoveryBatch);
                 deleted.Add(item);
                 if (!string.IsNullOrEmpty(item.GroupRoot))
                     CollectAncestors(Path.GetDirectoryName(item.Path), item.GroupRoot, rootFull, pruneDirs);
@@ -84,7 +85,8 @@ internal static class PermanentDeletion
         return (deleted, done, accessDenied);
     }
 
-    internal static (int DeletedFiles, long DeletedBytes, int Failed) DeleteFolder(string reviewedDirectory, string folderPath)
+    internal static (int DeletedFiles, long DeletedBytes, int Failed) DeleteFolder(string reviewedDirectory, string folderPath,
+        string? recoveryBatch = null)
     {
         var path = Path.GetFullPath(folderPath).TrimEnd('\\');
         var root = Path.GetFullPath(reviewedDirectory);
@@ -134,7 +136,7 @@ internal static class PermanentDeletion
                             continue;
                         }
                         var item = new CleanupItem(file, "Folder", "", info.Length, info.LastWriteTimeUtc, info.CreationTimeUtc);
-                        Delete(current, item);
+                        Delete(current, item, recoveryBatch);
                         deletedFiles++;
                         deletedBytes += info.Length;
                     }
@@ -215,12 +217,36 @@ internal static class PermanentDeletion
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetFileInformationByHandle(SafeFileHandle handle, int kind, ref FileBasicInfo info, uint size);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetFileInformationByHandle(SafeFileHandle handle, int kind, IntPtr info, uint size);
+
+    // FILE_RENAME_INFO: flags (4) + padding, root handle, name length in bytes, then the name.
+    private static void MoveByHandle(SafeFileHandle file, string target)
+    {
+        const int FileRenameInfoClass = 3;
+        int nameOffset = IntPtr.Size == 8 ? 20 : 12;
+        var name = @"\\?\" + target;
+        int size = nameOffset + (name.Length + 1) * 2;
+        var buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            for (int i = 0; i < size; i++) Marshal.WriteByte(buffer, i, 0);
+            Marshal.WriteInt32(buffer, nameOffset - 4, name.Length * 2);
+            Marshal.Copy(name.ToCharArray(), 0, buffer + nameOffset, name.Length);
+            if (!SetFileInformationByHandle(file, FileRenameInfoClass, buffer, (uint)size))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
+
     private static long Time(System.Runtime.InteropServices.ComTypes.FILETIME value) =>
         ((long)value.dwHighDateTime << 32) | (uint)value.dwLowDateTime;
 
     // Open with DeleteShare so background readers (Defender/Indexer/Explorer) don't block unlinking,
     // verify canonical path (no junction/symlink traversal or protected OS paths), and unlink immediately.
-    internal static void Delete(string directory, CleanupItem item)
+    // With a recovery batch the verified file is renamed into the drive's Recovery folder
+    // instead of being unlinked, so it can be restored until the batch expires.
+    internal static void Delete(string directory, CleanupItem item, string? recoveryBatch = null)
     {
         var path = Path.GetFullPath(item.Path);
         var root = Path.GetFullPath(directory);
@@ -255,6 +281,14 @@ internal static class PermanentDeletion
                 (info.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory | FileAttributes.Offline)) != 0 ||
                 info.Links == 0)
                 throw new IOException("Protected folders, cloud placeholders, and links cannot be removed here.");
+
+            if (recoveryBatch != null)
+            {
+                var stored = Quarantine.Reserve(path, recoveryBatch);
+                MoveByHandle(file, stored);
+                Quarantine.Record(recoveryBatch, path, stored, ((long)info.SizeHigh << 32) | info.SizeLow);
+                return;
+            }
 
             uint exFlags = DispositionDelete | DispositionPosixSemantics | DispositionIgnoreReadOnly;
             if (SetFileInformationByHandle(file, FileDispositionInfoExClass, ref exFlags, sizeof(uint)))

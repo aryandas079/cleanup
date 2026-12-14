@@ -108,7 +108,7 @@ public sealed partial class CleanupWindow : Window
         _batch?.Cancel();
         if (_path != path || _index != index)
         {
-            Notice.Text = "Review each file carefully. Confirmed deletions bypass the Recycle Bin.";
+            Notice.Text = "Cleaned files stay in Recovery for 7 days, then they are deleted for good.";
             _items = [];
             Candidates.ItemsSource = null;
             Category.SelectedIndex = 0;
@@ -179,13 +179,62 @@ public sealed partial class CleanupWindow : Window
         }
         if (_batch == null)
         {
-            DeleteAll.IsEnabled = !_loading && !Busy.IsIndeterminate && visible.Count > 0;
-            DeleteLabel.Text = query.Length > 0 || Category.SelectedIndex > 0 ? "Permanently delete matches" : "Permanently delete";
+            DeleteAll.IsEnabled = SimulateButton.IsEnabled = !_loading && !Busy.IsIndeterminate && visible.Count > 0;
+            DeleteLabel.Text = query.Length > 0 || Category.SelectedIndex > 0 ? "Clean up matches" : "Clean up";
         }
         Summary.Text = $"{visible.Count:N0} {(visible.Count == 1 ? "item" : "items")}   ·   {SystemData.Size(visible.Sum(i => i.Bytes))} to review" +
             (_status.Length == 0 ? "" : "   ·   " + _status);
         Empty.Text = visible.Count > 0 ? "" : Busy.IsIndeterminate ? "Looking for cleanup candidates…" :
             _items.Count == 0 ? "No cleanup candidates found." : "No matching items.";
+    }
+
+    // Checks which files other apps may need. Shows progress in the notice line.
+    private async Task<CleanupSimulation?> SimulateAsync(IReadOnlyList<CleanupItem> files)
+    {
+        Notice.Text = "Checking whether other apps need these files…";
+        Busy.Visibility = Visibility.Visible;
+        bool wasIndeterminate = Busy.IsIndeterminate;
+        Busy.IsIndeterminate = true;
+        try
+        {
+            using var source = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            return await Task.Run(() => CleanupSimulator.Run(files, source.Token));
+        }
+        catch (OperationCanceledException) { return null; }
+        finally
+        {
+            if (!_closed)
+            {
+                Busy.IsIndeterminate = wasIndeterminate;
+                if (!wasIndeterminate && _batch == null) Busy.Visibility = Visibility.Collapsed;
+                Notice.Text = "Cleaned files stay in Recovery for 7 days, then they are deleted for good.";
+            }
+        }
+    }
+
+    private async void Simulate_Click(object sender, RoutedEventArgs e) => await Simulate();
+
+    internal async Task Simulate()
+    {
+        if (_dialogOpen || _loading || Busy.IsIndeterminate || _visible.Count == 0) return;
+        _dialogOpen = true;
+        try
+        {
+            SimulateButton.IsEnabled = false;
+            var simulation = await SimulateAsync(_visible.ToArray());
+            if (simulation == null || _closed) return;
+            await new ContentDialog
+            {
+                RequestedTheme = ThemeBrushes.ActualTheme, XamlRoot = Surface.XamlRoot,
+                Title = "Cleanup simulation", CloseButtonText = "Close",
+                Content = CleanupSimulator.Render(simulation)
+            }.ShowAsync();
+        }
+        finally
+        {
+            _dialogOpen = false;
+            if (!_closed) Filter();
+        }
     }
 
     private async void DeleteAll_Click(object sender, RoutedEventArgs e)
@@ -201,47 +250,45 @@ public sealed partial class CleanupWindow : Window
         var index = _index;
         var directory = _path;
         var visible = _visible;
-        var files = visible.ToArray();
         var version = _version;
         var query = Search.Text.Trim();
         var scope = $"{directory}\n{Category.SelectedItem}" + (query.Length > 0 ? $"   ·   Search: {query}" : "");
-        var categories = string.Join("\n", files.GroupBy(i => i.Category).OrderByDescending(g => g.Sum(i => i.Bytes))
-            .Select(g => $"{g.Key}   ·   {g.Count():N0}   ·   {SystemData.Size(g.Sum(i => i.Bytes))}"));
         _dialogOpen = true;
         try
         {
-            var confirm = new ContentDialog
+            DeleteAll.IsEnabled = SimulateButton.IsEnabled = false;
+            var simulation = await SimulateAsync(visible.ToArray());
+            if (simulation == null || _closed) return;
+            var files = simulation.Safe.ToArray();
+            if (files.Length == 0)
             {
-                XamlRoot = Surface.XamlRoot,
-                Title = $"Permanently delete {files.Length:N0} {(files.Length == 1 ? "file" : "files")}?",
-                PrimaryButtonText = "Permanently delete",
-                CloseButtonText = "Discard",
-                DefaultButton = ContentDialogButton.Close,
-                Content = new ScrollViewer
-                {
-                    MaxHeight = Math.Max(120, Surface.ActualHeight - 260),
-                    Content = new TextBlock
-                    {
-                        Text = $"{scope}\n\nAll listed unneeded files ({SystemData.Size(files.Sum(i => i.Bytes))}) will be permanently deleted, bypassing the Recycle Bin. This cannot be undone.\n\n{categories}",
-                        TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true
-                    }
-                }
-            };
-            if (await confirm.ShowAsync() != ContentDialogResult.Primary || _closed) return;
-            if (_version != version || _visible != visible)
-            {
-                Notice.Text = "The list changed. Review it again before deleting.";
+                Notice.Text = "Every listed file may be needed by another app, so nothing was cleaned.";
                 return;
             }
+            var categories = string.Join("\n", files.GroupBy(i => i.Category).OrderByDescending(g => g.Sum(i => i.Bytes))
+                .Select(g => $"{g.Key}   ·   {g.Count():N0}   ·   {SystemData.Size(g.Sum(i => i.Bytes))}"));
+            string? warning = simulation.Flagged.Count == 0 ? null :
+                $"{simulation.Flagged.Count:N0} files that other apps may need are left out, for example {simulation.Flagged[0].Item.Name}: {simulation.Flagged[0].Reason}.";
+            var choice = await FileActions.ConfirmCleanup(Surface.XamlRoot,
+                $"Clean up {files.Length:N0} {(files.Length == 1 ? "file" : "files")}?",
+                $"{scope}\n\nFrees about {SystemData.Size(simulation.Reclaim)}.\n\n{categories}", warning);
+            if (choice == null || _closed) return;
+            if (_version != version || _visible != visible)
+            {
+                Notice.Text = "The list changed. Review it again before cleaning up.";
+                return;
+            }
+            string? recovery = choice == true ? null : Quarantine.NewBatch($"Cleanup in {directory}");
 
             using var source = new CancellationTokenSource();
             _batch = source;
             Search.IsEnabled = Category.IsEnabled = Candidates.IsEnabled = false;
+            DeleteAll.IsEnabled = true;
             DeleteLabel.Text = "Stop";
             Busy.Visibility = Visibility.Visible;
             Busy.Maximum = files.Length;
             Busy.Value = 0;
-            Notice.Text = "Deleting files… Stop leaves the remaining files untouched.";
+            Notice.Text = "Cleaning up… Stop leaves the remaining files untouched.";
             var progress = new Progress<(int Done, int Skipped)>(p =>
             {
                 if (_closed || _batch != source || source.IsCancellationRequested) return;
@@ -250,21 +297,22 @@ public sealed partial class CleanupWindow : Window
             });
             var result = await Task.Run(() =>
             {
-                var batch = PermanentDeletion.DeleteBatch(directory, files, source.Token, progress);
+                var batch = PermanentDeletion.DeleteBatch(directory, files, source.Token, progress, recovery);
                 index.Remove(batch.Deleted);
                 return batch;
             });
             if (result.Deleted.Count > 0) FilesDeleted?.Invoke(index, result.Deleted);
             if (_closed || _path != directory || _index != index) return;
             int skipped = result.Done - result.Deleted.Count;
-            Notice.Text = $"Deleted {result.Deleted.Count:N0}   ·   {SystemData.Size(result.Deleted.Sum(i => i.Bytes))}" +
+            Notice.Text = $"{(recovery == null ? "Deleted" : "Moved to Recovery")} {result.Deleted.Count:N0}   ·   {SystemData.Size(result.Deleted.Sum(i => i.Bytes))}" +
                 (skipped > 0 ? $"   ·   {skipped:N0} skipped (in use by another app or access denied)" : "") +
-                (result.Done < files.Length ? $"   ·   {files.Length - result.Done:N0} unprocessed" : "");
+                (result.Done < files.Length ? $"   ·   {files.Length - result.Done:N0} unprocessed" : "") +
+                (simulation.Flagged.Count > 0 ? $"   ·   {simulation.Flagged.Count:N0} left out for other apps" : "");
             if (result.AccessDenied > 0 && !PermanentDeletion.IsAdministrator())
             {
                 AdminNotice.Severity = InfoBarSeverity.Warning;
                 AdminNotice.Title = "Administrator rights required";
-                AdminNotice.Message = $"{result.AccessDenied:N0} protected {(result.AccessDenied == 1 ? "file was" : "files were")} denied access. Restart as administrator to delete them.";
+                AdminNotice.Message = $"{result.AccessDenied:N0} protected {(result.AccessDenied == 1 ? "file was" : "files were")} denied access. Restart as administrator to clean them.";
                 AdminNotice.IsOpen = true;
             }
         }
@@ -278,6 +326,7 @@ public sealed partial class CleanupWindow : Window
                 if (!Busy.IsIndeterminate) Busy.Visibility = Visibility.Collapsed;
                 UpdateList();
             }
+            else if (!_closed) Filter();
         }
     }
 
@@ -325,6 +374,8 @@ public sealed partial class CleanupWindow : Window
         if (sender is Button { DataContext: CleanupItem item }) await DeleteFile(item, confirm: false);
     }
 
+    // The row button moves one file to Recovery straight away; the menu asks first. A file
+    // another app may need always asks.
     private async Task DeleteFile(CleanupItem item, bool confirm = true)
     {
         if (_dialogOpen || _index == null) return;
@@ -333,17 +384,28 @@ public sealed partial class CleanupWindow : Window
         var directory = _path;
         try
         {
-            if (confirm && (!await FileActions.ConfirmDelete(Surface.XamlRoot, item) || _closed)) return;
+            var flags = await Task.Run(() => Dependencies.Check(new[] { item.Path }, CancellationToken.None));
+            if (_closed) return;
+            string? warning = flags.TryGetValue(item.Path, out var reason) ? $"Another app may need this file: {reason}." : null;
+            bool permanent = false;
+            if (confirm || warning != null)
+            {
+                var choice = await FileActions.ConfirmCleanup(Surface.XamlRoot, "Clean up this file?",
+                    $"{item.Path}\n\n{item.Size}   ·   {item.Category}\nModified {item.WrittenUtc.ToLocalTime():g}\n{item.Reason}", warning);
+                if (choice == null || _closed) return;
+                permanent = choice == true;
+            }
             if (_index != index || _path != directory)
             {
-                Notice.Text = "The reviewed directory changed. No file was deleted.";
+                Notice.Text = "The reviewed directory changed. No file was cleaned.";
                 return;
             }
 
-            try { await Task.Run(() => PermanentDeletion.Delete(directory, item)); }
+            var recovery = permanent ? null : Quarantine.NewBatch(item.Name);
+            try { await Task.Run(() => PermanentDeletion.Delete(directory, item, recovery)); }
             catch (Exception error) when (StorageReader.Unavailable(error) || error is Win32Exception)
             {
-                if (!_closed) Notice.Text = $"Could not delete {item.Name}: {error.Message}";
+                if (!_closed) Notice.Text = $"Could not clean up {item.Name}: {error.Message}";
                 return;
             }
 
@@ -351,7 +413,7 @@ public sealed partial class CleanupWindow : Window
             index.Remove(removed);
             FilesDeleted?.Invoke(index, removed);
             if (_closed || _index != index || _path != directory) return;
-            Notice.Text = $"Permanently deleted {item.Name}   ·   {item.Size}";
+            Notice.Text = $"{(permanent ? "Permanently deleted" : "Moved to Recovery:")} {item.Name}   ·   {item.Size}";
             UpdateList();
         }
         finally { _dialogOpen = false; }
