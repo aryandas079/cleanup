@@ -757,6 +757,7 @@ public sealed partial class MainWindow
         if (!_explorerInitialized || _activePane == null || GlobalSearchBox.FocusState == FocusState.Unfocused) return;
         _autoSearch?.Cancel();
         _autoSearch?.Dispose();
+        _autoSearch = null; // a disposed source must not be cancelled again on the next keystroke
         if (_searchPane == _activePane) _globalSearchCts?.Cancel();
         var text = GlobalSearchBox.Text.Trim();
         if (text.Length < 2 || SearchContentToggle.IsChecked == true || SearchRegexToggle.IsChecked == true ||
