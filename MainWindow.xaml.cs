@@ -52,7 +52,10 @@ public sealed partial class MainWindow : Window
     {
         double w = e.NewSize.Width;
         double side = w < 720 ? 16 : w < 1100 ? 32 : 48;
-        PageContent.Margin = new Thickness(side, w < 720 ? 20 : 32, side, 40);
+        // An explicit width (rather than MaxWidth alone) keeps every card inside the page on wide windows.
+        PageContent.Margin = new Thickness(0, w < 720 ? 20 : 32, 0, 40);
+        PageContent.Width = Math.Max(240, Math.Min(1320, w - 2 * side));
+        PageContent.HorizontalAlignment = HorizontalAlignment.Center;
     }
 
     // When the storage header is narrow the action buttons move under the path instead of squeezing it.

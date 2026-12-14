@@ -57,7 +57,7 @@
                 </Style>
             </Grid.Resources>
             <ScrollViewer x:Name="PageScroll" SizeChanged="PageScroll_SizeChanged" XYFocusKeyboardNavigation="Enabled" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel x:Name="PageContent" Margin="40,32,40,40" Spacing="24" MaxWidth="1320">
+                <StackPanel x:Name="PageContent" Margin="0,32,0,40" Spacing="24" Width="1320" HorizontalAlignment="Center">
                     <Grid>
                         <TextBlock x:Name="PageTitle" ToolTipService.ToolTip="Keyboard shortcuts (F1)" Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
                         <StackPanel x:Name="HealthActions" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
