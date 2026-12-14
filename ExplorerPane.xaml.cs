@@ -254,18 +254,6 @@ public sealed partial class ExplorerPane : UserControl
             bool selected = idx == _activeTabIndex;
 
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            string tabIconPath = string.IsNullOrEmpty(tab.Location)
-                ? AtomIconCatalog.HomeIcon
-                : AtomIconCatalog.Resolve(true, tab.Title, tab.Location);
-            var tabIcon = new Image
-            {
-                Source = AtomIconCatalog.GetImageSource(tabIconPath),
-                Width = 14,
-                Height = 14,
-                Stretch = Stretch.Uniform,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            row.Children.Add(tabIcon);
             var label = new TextBlock
             {
                 Text = tab.Title,
@@ -725,8 +713,7 @@ public sealed partial class ExplorerPane : UserControl
                 foreach (var dir in Directory.EnumerateDirectories(path, "*", options).OrderBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase).Take(40))
                 {
                     string target = dir;
-                    string name = Path.GetFileName(dir);
-                    var mi = new MenuFlyoutItem { Text = name, Icon = new ImageIcon { Source = AtomIconCatalog.GetImageSource(AtomIconCatalog.Resolve(true, name, target)) } };
+                    var mi = new MenuFlyoutItem { Text = Path.GetFileName(dir), Icon = new FontIcon { Glyph = "\uE8B7" } };
                     mi.Click += (_, _) => Navigate(target);
                     menu.Items.Add(mi);
                 }

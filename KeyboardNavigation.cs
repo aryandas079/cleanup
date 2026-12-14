@@ -254,6 +254,24 @@ public sealed partial class MainWindow
                 }
             }
         }
+        if (NetworkPage.Visibility == Visibility.Visible && key == VirtualKey.F5 && !e.KeyStatus.WasKeyDown)
+        {
+            RefreshNetwork_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+        if (ApplicationsPage.Visibility == Visibility.Visible && key == VirtualKey.F5 && !e.KeyStatus.WasKeyDown)
+        {
+            RefreshApps_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+        if (AutomationPage.Visibility == Visibility.Visible && key == VirtualKey.F5 && !e.KeyStatus.WasKeyDown)
+        {
+            RefreshAutomation_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
         if (menu || (focused is TextBox or ComboBox or SelectorBarItem && key != VirtualKey.Escape)) return;
         if (focused is ComboBox { IsDropDownOpen: true }) return;
         if (!ctrl && !alt && focused is Button && key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right)

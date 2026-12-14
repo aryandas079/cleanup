@@ -277,26 +277,12 @@ public sealed partial class MainWindow
             ExplorerSidebar.Children.Add(header);
         }
 
-        void AddNavItem(string label, string iconPath, string target, Action? onRemove = null, string? fontGlyph = null)
+        void AddNavItem(string label, string glyph, string target, Action? onRemove = null)
         {
             var grid = Columns(18, -1, onRemove != null ? 24 : 0);
             grid.ColumnSpacing = 8;
-            FrameworkElement icon = fontGlyph != null
-                ? new FontIcon
-                {
-                    Glyph = fontGlyph,
-                    FontSize = 14,
-                    Foreground = Brush("AccentTextFillColorPrimaryBrush"),
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-                : new Image
-                {
-                    Source = AtomIconCatalog.GetImageSource(iconPath),
-                    Width = 16,
-                    Height = 16,
-                    Stretch = Stretch.Uniform,
-                    VerticalAlignment = VerticalAlignment.Center
-                };
+            var icon = Icon(glyph, 14);
+            icon.VerticalAlignment = VerticalAlignment.Center;
             var text = Text(label, false, 12);
 
             if (onRemove != null)
@@ -325,7 +311,7 @@ public sealed partial class MainWindow
             ExplorerSidebar.Children.Add(btn);
         }
 
-        AddNavItem("This PC", AtomIconCatalog.HomeIcon, "");
+        AddNavItem("This PC", "\uE7F8", "");
 
         var bookmarks = ExplorerStateStore.Shared.GetBookmarks();
         if (bookmarks.Count > 0)
@@ -334,9 +320,7 @@ public sealed partial class MainWindow
             foreach (var bm in bookmarks)
             {
                 string path = bm.Path;
-                string bmIcon = AtomIconCatalog.Resolve(true, bm.Name, path);
-                if (bmIcon == AtomIconCatalog.DefaultFolderIcon) bmIcon = AtomIconCatalog.BookmarkIcon;
-                AddNavItem(bm.Name, bmIcon, path, () =>
+                AddNavItem(bm.Name, "\uE735", path, () =>
                 {
                     ExplorerStateStore.Shared.RemoveBookmark(path);
                     PopulateExplorerSidebar();
@@ -348,30 +332,27 @@ public sealed partial class MainWindow
         AddSectionHeader("Quick access");
         string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         if (Directory.Exists(downloads))
-            AddNavItem("Downloads", AtomIconCatalog.Resolve(true, "Downloads", downloads), downloads);
+            AddNavItem("Downloads", "\uE896", downloads);
 
-        (string Label, Environment.SpecialFolder Folder)[] quick =
+        (string Label, string Glyph, Environment.SpecialFolder Folder)[] quick =
         [
-            ("Desktop", Environment.SpecialFolder.Desktop),
-            ("Documents", Environment.SpecialFolder.MyDocuments),
-            ("Pictures", Environment.SpecialFolder.MyPictures),
-            ("Videos", Environment.SpecialFolder.MyVideos),
-            ("Music", Environment.SpecialFolder.MyMusic),
-            ("User profile", Environment.SpecialFolder.UserProfile)
+            ("Desktop", "\uE8FC", Environment.SpecialFolder.Desktop),
+            ("Documents", "\uE8A5", Environment.SpecialFolder.MyDocuments),
+            ("Pictures", "\uE91B", Environment.SpecialFolder.MyPictures),
+            ("Videos", "\uE8B2", Environment.SpecialFolder.MyVideos),
+            ("Music", "\uE8D6", Environment.SpecialFolder.MyMusic),
+            ("User profile", "\uE77B", Environment.SpecialFolder.UserProfile)
         ];
-        foreach (var (label, folder) in quick)
+        foreach (var (label, glyph, folder) in quick)
         {
             var path = Environment.GetFolderPath(folder);
             if (!string.IsNullOrEmpty(path) && Directory.Exists(path))
-            {
-                string iconKey = label == "User profile" ? "Users" : label;
-                AddNavItem(label, AtomIconCatalog.Resolve(true, iconKey, path), path);
-            }
+                AddNavItem(label, glyph, path);
         }
 
         AddSectionHeader("Drives");
         foreach (var drive in FileExplorerService.GetDrives())
-            AddNavItem(drive.Title, "", drive.Root, fontGlyph: "\uEDA2");
+            AddNavItem(drive.Title, "\uEDA2", drive.Root);
 
         AddSectionHeader("Tags");
         foreach (var tag in ExplorerStateStore.Shared.AllKnownTags())

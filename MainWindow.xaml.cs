@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -18,6 +19,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         InitializeStorage();
+        InitializeAutomationScheduler();
         _minimumWindowSize = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
         Navigation.SelectedItem = Navigation.MenuItems[0];
         Navigation.Loaded += (_, _) =>
@@ -73,12 +75,23 @@ public sealed partial class MainWindow : Window
             StoragePage.Visibility = section == "Storage" ? Visibility.Visible : Visibility.Collapsed;
             HealthPage.Visibility = section == "Health" ? Visibility.Visible : Visibility.Collapsed;
             HealthActions.Visibility = HealthPage.Visibility;
+            NetworkPage.Visibility = section == "Network" ? Visibility.Visible : Visibility.Collapsed;
+            NetworkActions.Visibility = NetworkPage.Visibility;
+            ApplicationsPage.Visibility = section == "Applications" ? Visibility.Visible : Visibility.Collapsed;
+            AppsActions.Visibility = ApplicationsPage.Visibility;
+            AutomationPage.Visibility = section == "Automation" ? Visibility.Visible : Visibility.Collapsed;
+            AutomationActions.Visibility = AutomationPage.Visibility;
+            AboutPage.Visibility = section == "About" ? Visibility.Visible : Visibility.Collapsed;
             if (section == "Memory") ShowMemory();
             else StopMemory();
             if (section == "Storage") ShowStorage();
             else _storageScan?.Cancel();
             if (section == "Health") ShowHealth();
             else StopHealth();
+            if (section == "Network") ShowNetwork();
+            else StopNetwork();
+            if (section == "Applications") ShowApplications();
+            if (section == "Automation") ShowAutomation();
             if (isFiles) InitializeExplorer();
             else CloseSpotlight();
             PageScroll.ChangeView(null, 0, null, true);
@@ -90,7 +103,7 @@ public sealed partial class MainWindow : Window
     private void OpenSection_Click(object sender, RoutedEventArgs args)
     {
         if (sender is not Button { Tag: string section }) return;
-        foreach (var entry in Navigation.MenuItems)
+        foreach (var entry in Navigation.MenuItems.Concat(Navigation.FooterMenuItems))
         {
             if (entry is NavigationViewItem item && item.Tag is string tag && tag == section)
             {
@@ -99,6 +112,18 @@ public sealed partial class MainWindow : Window
                 if (fromKeyboard) DispatcherQueue.TryEnqueue(FocusSection);
                 break;
             }
+        }
+    }
+
+    private void OpenExternalUrl_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string url } && !string.IsNullOrWhiteSpace(url))
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch { }
         }
     }
 

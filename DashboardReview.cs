@@ -59,15 +59,35 @@ public sealed partial class MainWindow
         {
             0 => a.Days >= 30, 1 => a.Days >= 90, 2 => a.Last != null, _ => a.Last == null
         }).ToList();
-        ShowPage(AppResults, matches, app => ResultRow(app.Name, app.Publisher, app.Age, async () =>
+        ShowPage(AppResults, matches, app =>
         {
-            var details = new List<Detail> { new("Last recorded launch", app.Last?.ToString("f") ?? "Unknown"), new("Days since launch", app.Days?.ToString() ?? "Unknown") };
-            if (app.Version.Length > 0) details.Add(new("Version", app.Version));
-            if (app.Publisher.Length > 0) details.Add(new("Publisher", app.Publisher));
-            if (app.Bytes > 0) details.Add(new("Estimated size", Size(app.Bytes)));
-            if (app.Location.Length > 0) details.Add(new("Location", app.Location));
-            await Details(app.Name, details);
-        }), 0);
+            var grid = Columns(38, -1, 0, 12);
+            grid.ColumnSpacing = 12;
+
+            var iconBadge = CreateAppIconBadge(string.IsNullOrEmpty(app.IconPath) ? ApplicationsService.ResolveAppIconByName(app.Name) : app.IconPath);
+            var panel = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            var title = Text(app.Name, size: 13.5);
+            title.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            panel.Children.Add(title);
+            if (!string.IsNullOrEmpty(app.Publisher))
+                panel.Children.Add(Text(app.Publisher, true, 12));
+
+            var ageText = Text(app.Age, true, 12);
+            ageText.VerticalAlignment = VerticalAlignment.Center;
+
+            Place(grid, iconBadge, panel, ageText, Icon("\uE76C", 11));
+            var button = CreateSpacedCardButton(grid);
+            button.Click += async (_, _) =>
+            {
+                var details = new List<Detail> { new("Last recorded launch", app.Last?.ToString("f") ?? "Unknown"), new("Days since launch", app.Days?.ToString() ?? "Unknown") };
+                if (app.Version.Length > 0) details.Add(new("Version", app.Version));
+                if (app.Publisher.Length > 0) details.Add(new("Publisher", app.Publisher));
+                if (app.Bytes > 0) details.Add(new("Estimated size", Size(app.Bytes)));
+                if (app.Location.Length > 0) details.Add(new("Location", app.Location));
+                await Details(app.Name, details);
+            };
+            return button;
+        }, 0);
     }
     private void Tips_Click(object sender, RoutedEventArgs args)
     {

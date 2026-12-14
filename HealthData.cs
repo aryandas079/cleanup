@@ -94,7 +94,7 @@ internal record DriverEntry(
 
 internal record IntegrityItem(string Name, string Status, bool IsOk, string DetailText);
 
-internal record ProcessPowerSample(int Pid, string Name, double CpuPercent, long MemoryBytes);
+internal record ProcessPowerSample(int Pid, string Name, double CpuPercent, long MemoryBytes, string IconPath = "");
 
 internal record PowerSnapshot(
     string ActivePlanName,
@@ -675,6 +675,7 @@ internal static class SystemHealthService
         Dictionary<int, TimeSpan> currentTimes = [];
         List<(int Pid, string Name, TimeSpan CpuTime, long WorkingSet)> procs = [];
 
+        Dictionary<int, string> iconByPid = [];
         foreach (var p in Process.GetProcesses())
         {
             try
@@ -682,6 +683,7 @@ internal static class SystemHealthService
                 if (p.Id is 0 or 4) continue;
                 TimeSpan cpu = p.TotalProcessorTime;
                 currentTimes[p.Id] = cpu;
+                iconByPid[p.Id] = ApplicationsService.ResolveProcessIconPath(p.Id, p.ProcessName, p);
                 procs.Add((p.Id, p.ProcessName, cpu, p.WorkingSet64));
             }
             catch { }
@@ -703,7 +705,7 @@ internal static class SystemHealthService
                         double deltaMs = Math.Max(0, (p.CpuTime - prev).TotalMilliseconds);
                         cpuPct = Math.Clamp(100.0 * deltaMs / (elapsedMs * logicalCount), 0, 100);
                     }
-                    ranked.Add(new ProcessPowerSample(p.Pid, p.Name, Math.Round(cpuPct, 1), p.WorkingSet));
+                    ranked.Add(new ProcessPowerSample(p.Pid, p.Name, Math.Round(cpuPct, 1), p.WorkingSet, iconByPid.GetValueOrDefault(p.Pid, "")));
                 }
             }
 

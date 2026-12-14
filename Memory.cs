@@ -14,7 +14,7 @@ using static CleanApp.SystemData;
 
 namespace CleanApp;
 
-internal sealed record MemoryConsumer(string Name, int Count, long Bytes, int[] Pids, bool Protected);
+internal sealed record MemoryConsumer(string Name, int Count, long Bytes, int[] Pids, bool Protected, string IconPath = "");
 
 internal static class MemoryManager
 {
@@ -26,7 +26,7 @@ internal static class MemoryManager
 
     internal static List<MemoryConsumer> TopConsumers(int limit = 25)
     {
-        var grouped = new Dictionary<string, (long Bytes, List<int> Pids)>(StringComparer.OrdinalIgnoreCase);
+        var grouped = new Dictionary<string, (long Bytes, List<int> Pids, string IconPath)>(StringComparer.OrdinalIgnoreCase);
         var processes = Process.GetProcesses();
         try
         {
@@ -40,8 +40,16 @@ internal static class MemoryManager
                     long ws = proc.WorkingSet64;
                     if (ws <= 0) continue;
                     if (!grouped.TryGetValue(name, out var entry))
-                        grouped[name] = entry = (0, []);
-                    grouped[name] = (entry.Bytes + ws, entry.Pids);
+                    {
+                        string icon = ApplicationsService.ResolveProcessIconPath(proc.Id, name, proc);
+                        grouped[name] = entry = (0, [], icon);
+                    }
+                    else if (string.IsNullOrEmpty(entry.IconPath))
+                    {
+                        string icon = ApplicationsService.ResolveProcessIconPath(proc.Id, name, proc);
+                        if (!string.IsNullOrEmpty(icon)) entry.IconPath = icon;
+                    }
+                    grouped[name] = (entry.Bytes + ws, entry.Pids, entry.IconPath);
                     entry.Pids.Add(proc.Id);
                 }
                 catch
@@ -63,7 +71,8 @@ internal static class MemoryManager
                 kv.Value.Pids.Count,
                 kv.Value.Bytes,
                 kv.Value.Pids.ToArray(),
-                ProtectedProcesses.Contains(kv.Key)))
+                ProtectedProcesses.Contains(kv.Key),
+                kv.Value.IconPath))
             .ToList();
     }
 
@@ -314,22 +323,21 @@ public sealed partial class MainWindow
 
         foreach (var item in consumers)
         {
-            var grid = Columns(22, -1, 0, 0);
+            var grid = Columns(38, -1, 0, 0);
             grid.ColumnSpacing = 12;
-            grid.Padding = new Thickness(6, 5, 6, 5);
 
-            var icon = Icon("\uE756", 15);
-            icon.VerticalAlignment = VerticalAlignment.Center;
+            var iconBadge = CreateAppIconBadge(item.IconPath, "\uE756");
 
             var namePanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
             var nameText = Text(item.Name);
-            nameText.FontWeight = new FontWeight { Weight = 500 };
+            nameText.FontWeight = new FontWeight { Weight = 600 };
             namePanel.Children.Add(nameText);
             if (item.Count > 1)
                 namePanel.Children.Add(Text($"({item.Count})", true, 12));
 
             var sizeText = Text(Size(item.Bytes));
             sizeText.FontWeight = new FontWeight { Weight = 600 };
+            sizeText.VerticalAlignment = VerticalAlignment.Center;
             sizeText.Margin = new Thickness(0, 0, 6, 0);
 
             var endButton = new Button
@@ -356,8 +364,8 @@ public sealed partial class MainWindow
                 await RefreshMemoryOnce(_memoryLoop?.Token ?? _lifetime.Token);
             };
 
-            Place(grid, icon, namePanel, sizeText, endButton);
-            MemoryProcessRows.Children.Add(grid);
+            Place(grid, iconBadge, namePanel, sizeText, endButton);
+            MemoryProcessRows.Children.Add(CreateSpacedCardBorder(grid));
             if (previous != null && previous.Name == item.Name && previous.Pids.Order().SequenceEqual(item.Pids.Order()))
                 restore = endButton;
         }

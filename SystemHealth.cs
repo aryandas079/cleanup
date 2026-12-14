@@ -268,13 +268,16 @@ public sealed partial class MainWindow
         if (power.TopProcesses.Count == 0) HealthPowerProcessRows.Children.Add(Text("Sampling CPU usage…", true));
         foreach (var proc in power.TopProcesses)
         {
-            var grid = Columns(-1, 0, 0);
-            grid.ColumnSpacing = 14;
+            var grid = Columns(38, -1, 0, 0);
+            grid.ColumnSpacing = 12;
+            var label = Text($"{proc.Name} (PID {proc.Pid})", size: 13);
+            label.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
             Place(grid,
-                Text($"{proc.Name} (PID {proc.Pid})", size: 13),
+                CreateAppIconBadge(proc.IconPath, "\uE756"),
+                label,
                 Text($"{proc.CpuPercent:0.0}% CPU", secondary: true, size: 13),
                 Text(Size(proc.MemoryBytes), secondary: true, size: 13));
-            HealthPowerProcessRows.Children.Add(grid);
+            HealthPowerProcessRows.Children.Add(CreateSpacedCardBorder(grid));
         }
     }
 

@@ -9,7 +9,7 @@ using Windows.Management.Deployment;
 
 namespace CleanApp;
 
-internal record Software(string Name, string Version, string Publisher, string Location, long Bytes, DateTime? Last)
+internal record Software(string Name, string Version, string Publisher, string Location, long Bytes, DateTime? Last, string IconPath = "")
 {
     public int? Days => Last.HasValue ? (DateTime.Today - Last.Value.Date).Days : null;
     public string Age => Days switch { null => "Unknown", 0 => "Today", 1 => "1 day ago", _ => $"{Days} days ago" };
@@ -86,7 +86,9 @@ internal static class UsageReview
                                 && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) date = when;
                     }
                     long.TryParse(Get("EstimatedSize"), out long kb);
-                    var app = new Software(name, Get("DisplayVersion"), Get("Publisher"), location, kb * 1024, date == default ? null : date);
+                    string iconFile = ApplicationsService.ExtractDisplayIconFile(icon);
+                    if (string.IsNullOrEmpty(iconFile) && File.Exists(exe)) iconFile = exe;
+                    var app = new Software(name, Get("DisplayVersion"), Get("Publisher"), location, kb * 1024, date == default ? null : date, iconFile);
                     if (!apps.TryGetValue(name, out var other) || date > other.Last.GetValueOrDefault()) apps[name] = app;
                 }
                 catch (Exception e) when (Inaccessible(e)) { }
@@ -105,7 +107,8 @@ internal static class UsageReview
                     var version = package.Id.Version;
                     var last = launches.Where(l => l.Key.StartsWith(package.Id.FamilyName + "!", StringComparison.OrdinalIgnoreCase))
                         .Select(l => (DateTime?)l.Value).Max();
-                    apps[name] = new(name, $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}", package.PublisherDisplayName, package.InstalledLocation.Path, 0, last);
+                    string logo = ApplicationsService.ResolveStoreLogoPath(package);
+                    apps[name] = new(name, $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}", package.PublisherDisplayName, package.InstalledLocation.Path, 0, last, logo);
                 }
                 catch (Exception e) when (e is not OutOfMemoryException) { /* Package changed or is inaccessible. */ }
             }

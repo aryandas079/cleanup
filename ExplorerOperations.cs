@@ -77,7 +77,6 @@ internal static class FileExplorerService
                     SmartCategory = ClassifySmartCategory(isDir, ext),
                     Glyph = GlyphFor(isDir, ext),
                     IconColorHex = IconColorFor(isDir, ext),
-                    IconPath = AtomIconCatalog.Resolve(isDir, name, fullPath),
                     IsHidden = hidden,
                     CustomColorHex = meta?.ColorHex,
                     Tags = meta?.Tags.ToList() ?? new List<string>()
@@ -190,52 +189,10 @@ internal static class FileExplorerService
     }
 
     internal static string GlyphFor(bool isFolder, string ext)
-    {
-        if (isFolder) return "\uE8B7";
-        return ext.ToLowerInvariant() switch
-        {
-            ".pdf" => "\uEA90",
-            ".ppt" or ".pptx" or ".ppsx" or ".odp" or ".key" => "\uE8F1",
-            ".xls" or ".xlsx" or ".xlsm" or ".csv" or ".tsv" or ".ods" => "\uE9F9",
-            ".doc" or ".docx" or ".rtf" or ".odt" or ".txt" or ".md" or ".log" => "\uE8A5",
-            ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp" or ".svg" or ".ico" or ".heic" or ".tiff" or ".tif" or ".psd" or ".raw" => "\uE91B",
-            ".mp4" or ".mkv" or ".avi" or ".mov" or ".webm" or ".wmv" or ".m4v" or ".flv" => "\uE8B2",
-            ".mp3" or ".wav" or ".flac" or ".aac" or ".ogg" or ".m4a" or ".wma" => "\uE8D6",
-            ".zip" or ".rar" or ".7z" or ".tar" or ".gz" or ".xz" or ".bz2" or ".tgz" => "\uF012",
-            ".iso" or ".img" or ".vhd" or ".vhdx" => "\uE958",
-            ".exe" or ".msi" or ".msix" or ".msixbundle" or ".appx" or ".bat" or ".cmd" or ".ps1" => "\uE756",
-            ".html" or ".htm" or ".css" or ".scss" => "\uE774",
-            ".json" or ".yaml" or ".yml" or ".toml" or ".ini" or ".cfg" or ".conf" or ".env" => "\uE713",
-            ".cs" or ".py" or ".js" or ".ts" or ".tsx" or ".jsx" or ".xml" or ".xaml" or ".cpp" or ".c" or ".h" or ".java" or ".go" or ".rs" or ".sql" => "\uE943",
-            ".lnk" or ".url" => "\uE71B",
-            ".dll" or ".sys" or ".drv" => "\uE950",
-            _ => "\uE7C3"
-        };
-    }
+        => isFolder ? "\uE8B7" : "\uE7C3";
 
     internal static string? IconColorFor(bool isFolder, string ext)
-    {
-        if (isFolder) return null;
-        return ext.ToLowerInvariant() switch
-        {
-            ".pdf" => "#D9383A",
-            ".doc" or ".docx" or ".rtf" or ".odt" => "#2B579A",
-            ".ppt" or ".pptx" or ".ppsx" or ".odp" or ".key" => "#D24726",
-            ".xls" or ".xlsx" or ".xlsm" or ".csv" or ".tsv" or ".ods" => "#217346",
-            ".txt" or ".md" or ".log" => "#64748B",
-            ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp" or ".svg" or ".ico" or ".heic" or ".tiff" or ".tif" or ".psd" or ".raw" => "#0EA5E9",
-            ".mp4" or ".mkv" or ".avi" or ".mov" or ".webm" or ".wmv" or ".m4v" or ".flv" => "#8B5CF6",
-            ".mp3" or ".wav" or ".flac" or ".aac" or ".ogg" or ".m4a" or ".wma" => "#EC4899",
-            ".zip" or ".rar" or ".7z" or ".tar" or ".gz" or ".xz" or ".bz2" or ".tgz" => "#D97706",
-            ".iso" or ".img" or ".vhd" or ".vhdx" => "#6366F1",
-            ".exe" or ".msi" or ".msix" or ".msixbundle" or ".appx" or ".bat" or ".cmd" or ".ps1" => "#0F766E",
-            ".html" or ".htm" or ".css" or ".scss" => "#0284C7",
-            ".json" or ".yaml" or ".yml" or ".toml" or ".ini" or ".cfg" or ".conf" or ".env" => "#78716C",
-            ".cs" or ".py" or ".js" or ".ts" or ".tsx" or ".jsx" or ".xml" or ".xaml" or ".cpp" or ".c" or ".h" or ".java" or ".go" or ".rs" or ".sql" => "#4F46E5",
-            ".lnk" or ".url" or ".dll" or ".sys" or ".drv" => "#64748B",
-            _ => null
-        };
-    }
+        => null;
 }
 
 internal interface IUndoableExplorerOp
