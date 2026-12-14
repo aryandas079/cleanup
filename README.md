@@ -10,12 +10,12 @@
 
 A clean, fast, open-source cleaner, file manager and system monitor for Windows.
 
-[![Release](https://img.shields.io/github/v/release/aryandas079/crisphaze)](https://github.com/aryandas079/crisphaze/releases)
-[![License](https://img.shields.io/github/license/aryandas079/crisphaze)](LICENSE)
+[![Release](https://img.shields.io/badge/release-v1.0.0-2E6B47)](https://github.com/aryandas079/crisphaze/releases/tag/v1.0.0)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![WinUI 3](https://img.shields.io/badge/UI-WinUI%203-2E6B47)
-[![Stars](https://img.shields.io/github/stars/aryandas079/crisphaze?style=social)](https://github.com/aryandas079/crisphaze/stargazers)
+[![Stars](https://img.shields.io/badge/stars-give%20a%20star-yellow?logo=github)](https://github.com/aryandas079/crisphaze/stargazers)
 
 <img src="docs/images/dashboard.png" width="900" alt="CrispHaze home screen with system overview, memory and storage">
 
