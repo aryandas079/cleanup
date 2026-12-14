@@ -3,6 +3,7 @@
 # Keeps the test window in the foreground because it sends keys.
 param([string]$Output = 'bin\ExplorerTest')
 $ErrorActionPreference = 'Stop'
+$env:CRISPHAZE_NO_TIPS = '1' # keep the first-run administrator tip out of the way
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class FeatureWindow { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e); public static void Front(IntPtr h) { keybd_event(0x12, 0, 0, IntPtr.Zero); keybd_event(0x12, 0, 2, IntPtr.Zero); SetForegroundWindow(h); } public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); } }'
 $folder = (Resolve-Path $Output).Path

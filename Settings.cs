@@ -119,7 +119,7 @@ public sealed partial class MainWindow
             SettingsAccentTintToggle.IsOn = s.UseAccentTint;
             SettingsSidebarToggle.IsOn = s.ExpandSidebarOnLaunch;
             _ = ShowStartupStateAsync();
-            SettingsAdminRow.Visibility = AppEnvironment.CanRestartElevated ? Visibility.Visible : Visibility.Collapsed;
+            SettingsAdminRow.Visibility = AppEnvironment.IsElevated ? Visibility.Collapsed : Visibility.Visible;
             SettingsRefreshRateBox.SelectedIndex = s.LiveRefreshMs switch { <= 1000 => 0, >= 4000 => 2, _ => 1 };
             SettingsShowHiddenToggle.IsOn = s.ShowHiddenFiles;
             SettingsAutomationToggle.IsOn = s.EnableBackgroundAutomation;
@@ -197,7 +197,6 @@ public sealed partial class MainWindow
         if (problem != null) await ShowStartupStateAsync();
     }
 
-    private void RestartElevated_Click(object sender, RoutedEventArgs e) => AppEnvironment.RestartElevated();
 
     private void SettingsDefaultTab_Changed(object sender, SelectionChangedEventArgs e)
     {

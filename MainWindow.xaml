@@ -1277,9 +1277,9 @@
                                         <FontIcon Glyph="&#xE7EF;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                             <TextBlock Text="Administrator access" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
-                                            <local:InfoTip Text="CrispHaze runs with normal permissions. Restart it as administrator to scan and clean protected folders and to read more hardware details." />
+                                            <local:InfoTip Text="Running CrispHaze as administrator lets it scan and clean protected folders and read more hardware details." />
                                         </StackPanel>
-                                        <Button Grid.Column="2" Content="Restart as administrator" Click="RestartElevated_Click" />
+                                        <Button Grid.Column="2" Content="Show me how" Click="AdminTip_Click" />
                                     </Grid>
                                 </Border>
                                 <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="18,16">

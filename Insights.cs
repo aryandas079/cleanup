@@ -410,8 +410,8 @@ public sealed partial class MainWindow
         Add("Recovery center", "Restore files that were cleaned up", "\uE777", () => _ = ShowRecovery());
         Add("System timeline", "Installs, storage changes, crashes and slow boots", "\uE81C", () => _ = ShowTimeline());
         Add("App footprint", "See every folder an app uses, across drives", "\uE71D", () => OpenSectionByTag("Applications"));
-        if (AppEnvironment.CanRestartElevated)
-            Add("Restart as administrator", "Scan and clean protected folders", "\uE7EF", () => AppEnvironment.RestartElevated());
+        if (!AppEnvironment.IsElevated)
+            Add("Run as administrator", "Scan and clean protected folders", "\uE7EF", () => _ = ShowAdminTipAsync());
         Add("Keyboard shortcuts", "F1", "\uE765", () => _ = ShowKeyboardHelp(FilesPage.Visibility == Visibility.Visible));
 
         foreach (var entry in Navigation.MenuItems.Concat(Navigation.FooterMenuItems))

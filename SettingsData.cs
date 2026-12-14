@@ -33,6 +33,7 @@ internal sealed class AppSettingsData
     public bool ShowHiddenFiles { get; set; } = false;
     public bool EnableBackgroundAutomation { get; set; } = true;
     public bool ShowAutomationAlerts { get; set; } = true;
+    public bool HideAdminTip { get; set; }
 }
 
 internal static class AppSettingsStore

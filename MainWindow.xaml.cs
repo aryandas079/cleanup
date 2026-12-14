@@ -26,6 +26,7 @@ public sealed partial class MainWindow : Window
         InitializeStorage();
         InitializeAutomationScheduler();
         InitializeInsights();
+        Navigation.Loaded += (_, _) => _ = ShowAdminTipOnStartAsync();
         var version = typeof(App).Assembly.GetName().Version;
         AboutVersionText.Text = version == null ? "" : $"Version {version.Major}.{version.Minor}.{version.Build}";
         _minimumWindowSize = new MinimumWindowSize(WinRT.Interop.WindowNative.GetWindowHandle(this));
