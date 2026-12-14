@@ -643,6 +643,7 @@ internal static class FileTransferHelper
     {
         var valid = paths.Where(p => File.Exists(p) || Directory.Exists(p)).ToArray();
         if (valid.Length == 0) return true;
+        if (valid.Any(p => SafetyGuard.Path(p) == Risk.Critical)) return false;
         string doubleNull = string.Join('\0', valid) + "\0\0";
         var op = new SHFILEOPSTRUCT
         {

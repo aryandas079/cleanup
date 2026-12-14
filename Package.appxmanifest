@@ -40,7 +40,7 @@
       </uap:VisualElements>
       <Extensions>
         <!-- Off until the person turns on "Run CleanApp at Windows startup" in Settings. -->
-        <desktop:Extension Category="windows.startupTask" Executable="$targetnametoken$.exe" EntryPoint="Windows.FullTrustApplication">
+        <desktop:Extension Category="windows.startupTask" Executable="cleanup.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="CleanAppStartup" Enabled="false" DisplayName="CleanApp" />
         </desktop:Extension>
       </Extensions>

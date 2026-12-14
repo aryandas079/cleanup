@@ -77,6 +77,29 @@ public sealed partial class MainWindow : Window
         catch (Exception ex) { AppLog.Error(ex, "Open log folder"); }
     }
 
+    // A short fade and rise when switching sections. Skipped when Windows animations are turned off.
+    private void AnimatePageIn()
+    {
+        if (!_uiSettings.AnimationsEnabled) return;
+        var lift = new TranslateTransform { Y = 14 };
+        PageContent.RenderTransform = lift;
+        var ease = new Microsoft.UI.Xaml.Media.Animation.CubicEase { EasingMode = Microsoft.UI.Xaml.Media.Animation.EasingMode.EaseOut };
+        var story = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        void Animate(DependencyObject target, string property, double from, double to)
+        {
+            var animation = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
+            {
+                From = from, To = to, Duration = new Duration(TimeSpan.FromMilliseconds(220)), EasingFunction = ease
+            };
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(animation, target);
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(animation, property);
+            story.Children.Add(animation);
+        }
+        Animate(PageContent, "Opacity", 0, 1);
+        Animate(lift, "Y", 14, 0);
+        story.Begin();
+    }
+
     private void OnColorsChanged(UISettings sender, object args)
     {
         DispatcherQueue.TryEnqueue(ApplyAccent);
@@ -117,6 +140,7 @@ public sealed partial class MainWindow : Window
             if (isFiles) InitializeExplorer();
             else CloseSpotlight();
             PageScroll.ChangeView(null, 0, null, true);
+            if (!isFiles) AnimatePageIn();
             if (section != "Dashboard") _scan?.Cancel();
             sender.IsPaneOpen = false;
         }
@@ -135,6 +159,35 @@ public sealed partial class MainWindow : Window
                 break;
             }
         }
+    }
+
+    // The profile buttons move under the name when the window is narrow.
+    private void DeveloperCard_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool stacked = e.NewSize.Width < 620;
+        Grid.SetColumn(DeveloperLinks, stacked ? 0 : 1);
+        Grid.SetRow(DeveloperLinks, stacked ? 1 : 0);
+    }
+
+    // Side by side when there is room, stacked in a narrow window.
+    private void SupportCards_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool stacked = e.NewSize.Width < 760;
+        Grid.SetColumn(OtherAppsCard, stacked ? 0 : 1);
+        Grid.SetRow(OtherAppsCard, stacked ? 1 : 0);
+        SupportSecondColumn.Width = stacked ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+    }
+
+    private async void ExploreOtherApps_Click(object sender, RoutedEventArgs e)
+    {
+        bool opened = false;
+        try
+        {
+            opened = await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-windows-store://publisher/?name=aryandas"));
+        }
+        catch (Exception ex) { AppLog.Error(ex, "Open Microsoft Store"); }
+        // The Store can be missing or blocked (LTSC editions, managed PCs).
+        OtherAppsStatus.Text = opened ? "Microsoft Store" : "The Microsoft Store could not be opened on this PC.";
     }
 
     private void OpenExternalUrl_Click(object sender, RoutedEventArgs e)

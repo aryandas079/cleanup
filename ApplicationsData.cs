@@ -569,6 +569,7 @@ internal static class ApplicationsService
     {
         try
         {
+            SafetyGuard.ThrowIfCritical(folderPath);
             if (Directory.Exists(folderPath))
                 Directory.Delete(folderPath, recursive: true);
             return !Directory.Exists(folderPath);

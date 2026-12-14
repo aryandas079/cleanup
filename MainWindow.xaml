@@ -214,7 +214,10 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="System overview" Style="{StaticResource SectionTitle}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <Border Style="{StaticResource IconChip}"><FontIcon Glyph="&#xE950;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" /></Border>
+                                            <TextBlock Text="System overview" Style="{StaticResource SectionTitle}" />
+                                        </StackPanel>
                                         <Button Grid.Column="1" HorizontalAlignment="Right" Click="Telemetry_Click" Padding="10,4" Background="Transparent" BorderBrush="Transparent">
                                             <StackPanel Orientation="Horizontal" Spacing="7">
                                                 <TextBlock Text="Live telemetry" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
@@ -233,7 +236,10 @@
                                     <StackPanel Spacing="2">
                                         <Grid Margin="9,4,9,12" ColumnSpacing="10">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <Border Style="{StaticResource IconChip}"><FontIcon Glyph="&#xEEA0;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" /></Border>
                                             <TextBlock Text="Memory" Style="{StaticResource SectionTitle}" />
+                                        </StackPanel>
                                             <TextBlock Grid.Column="1" x:Name="MemoryTotal" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                             <Button Grid.Column="2" Content="Open" Tag="Memory" Click="OpenSection_Click" AutomationProperties.Name="Open Memory" Padding="10,4" />
                                         </Grid>
@@ -244,7 +250,10 @@
                                     <StackPanel Spacing="2">
                                         <Grid Margin="9,4,9,12" ColumnSpacing="10">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <Border Style="{StaticResource IconChip}"><FontIcon Glyph="&#xEDA2;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" /></Border>
                                             <TextBlock Text="Storage" Style="{StaticResource SectionTitle}" />
+                                        </StackPanel>
                                             <TextBlock Grid.Column="1" x:Name="StorageTotal" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                             <Button Grid.Column="2" Content="Open" Tag="Storage" Click="OpenSection_Click" AutomationProperties.Name="Open Storage" Padding="10,4" />
                                         </Grid>
@@ -264,7 +273,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <FontIcon Glyph="&#xE71D;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <Border Style="{StaticResource IconChip}"><FontIcon Glyph="&#xE71D;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" /></Border>
                                         <StackPanel Grid.Column="1" Spacing="3">
                                             <TextBlock Text="Unused software" Style="{StaticResource SectionTitle}" HorizontalAlignment="Left" />
                                             <TextBlock x:Name="AppsSummary" Text="Checking recorded launches…" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
@@ -295,7 +304,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <FontIcon Glyph="&#xEA80;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <Border Style="{StaticResource IconChip}"><FontIcon Glyph="&#xEA80;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" /></Border>
                                         <StackPanel Grid.Column="1" Spacing="3">
                                             <TextBlock Text="Cleanup suggestions" Style="{StaticResource SectionTitle}" HorizontalAlignment="Left" />
                                             <TextBlock x:Name="TipsSummary" Text="Review large files and folders, starting with old installers and downloads." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -1047,16 +1056,20 @@
                     </StackPanel>
                     <StackPanel x:Name="AboutPage" Visibility="Collapsed" Spacing="18">
                         <Border Style="{StaticResource PanelStyle}" Padding="32,28">
-                            <Grid ColumnSpacing="24" RowSpacing="18">
+                            <Grid ColumnSpacing="24" RowSpacing="18" SizeChanged="DeveloperCard_SizeChanged">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
                                 <StackPanel Spacing="4" VerticalAlignment="Center">
                                     <TextBlock Text="Developed by" FontSize="15" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     <TextBlock Text="Aryan Das" FontSize="36" FontWeight="SemiBold" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                                <StackPanel x:Name="DeveloperLinks" Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                                     <Button Click="OpenExternalUrl_Click" Tag="https://www.linkedin.com/in/iam-aryandas"
                                             Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -1095,7 +1108,15 @@
                                 <StackPanel Spacing="4">
                                     <TextBlock Text="Star &amp; Support CleanApp" FontSize="22" FontWeight="SemiBold" />
                                 </StackPanel>
-                                <Grid ColumnSpacing="16">
+                                <Grid x:Name="SupportCards" ColumnSpacing="16" RowSpacing="12" SizeChanged="SupportCards_SizeChanged">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition x:Name="SupportSecondColumn" Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
                                     <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
                                         <Grid ColumnSpacing="14">
                                             <Grid.ColumnDefinitions>
@@ -1111,6 +1132,23 @@
                                                 <TextBlock Text="aryandas079/cleanup" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" />
                                             </StackPanel>
                                             <Button Grid.Column="2" Content="Star on GitHub" Style="{ThemeResource AccentButtonStyle}" Click="OpenExternalUrl_Click" Tag="https://github.com/aryandas079/cleanup" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="OtherAppsCard" Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
+                                        <Grid ColumnSpacing="14">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="42" Height="42" CornerRadius="10" Background="{ThemeResource SubtleFillColorTertiaryBrush}" VerticalAlignment="Center">
+                                                <FontIcon Glyph="&#xE719;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" AutomationProperties.Name="Microsoft Store" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="Explore other apps" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock x:Name="OtherAppsStatus" Text="Microsoft Store" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                            </StackPanel>
+                                            <Button x:Name="OtherAppsButton" Grid.Column="2" Content="Open Store" Click="ExploreOtherApps_Click" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </Grid>
@@ -1131,6 +1169,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                     <TextBlock x:Name="AboutVersionText" Text="Version" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" VerticalAlignment="Center" />
+                                    <HyperlinkButton Content="Privacy" NavigateUri="https://github.com/aryandas079/cleanup/blob/main/PRIVACY.md" />
                                     <HyperlinkButton Content="Logs" Click="OpenLogs_Click" ToolTipService.ToolTip="Open the folder with the app's error log" />
                                 </StackPanel>
                             </Grid>
@@ -1612,7 +1651,7 @@
                 <!-- Global Explorer feedback / queue bar -->
                 <TextBlock Grid.Row="4" x:Name="ExplorerGlobalStatus" Visibility="Collapsed" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="4,0,0,0" />
             </Grid>
-            <Grid x:Name="Spotlight" Visibility="Collapsed" Background="#B8080A0D"
+            <Grid x:Name="Spotlight" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
                   PreviewKeyDown="Spotlight_KeyDown" PointerPressed="Spotlight_PointerPressed" TabFocusNavigation="Cycle" Padding="36,24">
                 <Border CornerRadius="12" MaxWidth="1160" MaxHeight="860" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Grid>
@@ -1620,7 +1659,7 @@
                         <Button x:Name="SpotClose" Click="SpotClose_Click"
                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
                                 Padding="8,6" CornerRadius="8"
-                                Background="#7A000000" Foreground="White" BorderThickness="0"
+                                Background="#FF3A3A3A" Foreground="White" BorderThickness="0"
                                 AutomationProperties.Name="Close preview">
                             <FontIcon Glyph="&#xE711;" FontSize="13"/>
                         </Button>

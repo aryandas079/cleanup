@@ -16,33 +16,29 @@ A Windows app for freeing disk space safely and keeping an eye on the system. Bu
 ## Requirements
 
 - Windows 10 version 1809 (build 17763) or later, x64 or ARM64.
-- The app asks for administrator rights so it can read protected folders.
+- Runs without administrator rights. **Restart as administrator** (Settings or Ctrl+K) reaches protected folders and more hardware details. The Store version does not offer it.
 
 ## Build
 
 Visual Studio 2026 (or its Build Tools) with the Windows App SDK workload:
 
 ```powershell
-& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CleanApp.csproj /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
+& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CleanApp.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
 ```
 
-The output in `bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\` is self-contained: copy the whole folder and run `cleanup.exe`. The app is unpackaged (`WindowsPackageType` is `None`); an MSIX package would need a `Package.appxmanifest` and a signing certificate.
+The output in `bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\` is self-contained (it includes .NET): copy the whole folder and run `cleanup.exe`.
 
-The version lives in `CleanApp.csproj` (`Version`, `FileVersion`) and is shown on the About page.
+For the Microsoft Store upload (x64 and ARM64), run `build-store.ps1` and see [STORE.md](STORE.md).
+
+The version lives in `CleanApp.csproj` (`Version`, `FileVersion`) and in `Package.appxmanifest` for the Store package.
 
 ## Tests
 
-UI tests drive the app with Windows UI Automation from Windows PowerShell 5.1. They need a copy that runs without elevation, built into `bin\ExplorerTest`:
+The UI tests drive the app with Windows UI Automation from Windows PowerShell 5.1. Build into `bin\ExplorerTest`, keep the test window in the foreground, then run them:
 
 ```powershell
-(Get-Content app.manifest -Raw).Replace('requireAdministrator','asInvoker') | Set-Content obj\ExplorerTest.manifest
+& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CleanApp.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:OutDir=bin\ExplorerTest\
 ```
-
-```powershell
-& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CleanApp.csproj /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:IntermediateOutputPath=obj\ExplorerTestBuild\ /p:ApplicationManifest=obj\ExplorerTest.manifest /p:OutDir=bin\ExplorerTest\
-```
-
-Then run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File Tests\Features.UI.ps1
@@ -60,8 +56,10 @@ Everything stays on this PC, under `%LOCALAPPDATA%\CleanApp`:
 | --- | --- |
 | `History` | Scan summaries used by **What changed?** (last 8 per drive) |
 | `Recovery` | Cleaned files from the system drive, deleted after 7 days. Other drives use a hidden `.cleanup\Recovery` folder at their root. |
-| `FileIndex` | The Files name index |
+| `FileIndex` | The Files search index (names, folders, sizes and dates) |
 | `logs` | `app.log`, a local error log (rolls over at 1 MB). Open it from **About > Logs**. |
+
+The Store version keeps these in its package folder, and keeps system-drive Recovery in `%USERPROFILE%\.cleanup\Recovery` so uninstalling does not destroy recoverable files. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

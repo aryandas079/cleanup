@@ -147,10 +147,13 @@ public sealed partial class MainWindow
         ClearSpotlight();
         int version = _spotVersion;
         var entry = _spotItems[_spotIndex];
+        // Screen readers hear which file is being previewed (the preview itself has no title bar).
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(SpotClose, entry.Name);
         bool isMedia = entry.SmartCategory is "Images" or "Videos" or "Audio";
-        SpotBody.Background = isMedia
-            ? new SolidColorBrush(entry.SmartCategory == "Images" ? Colors.Transparent : Colors.Black)
-            : ThemeBrushes.Get("CardBackgroundFillColorDefaultBrush");
+        // Always opaque: nothing behind the preview may show through.
+        SpotBody.Background = isMedia && entry.SmartCategory != "Images"
+            ? new SolidColorBrush(Colors.Black)
+            : ThemeBrushes.Get("SolidBackgroundFillColorSecondaryBrush");
         SpotBody.Children.Add(new ProgressRing { IsActive = true });
         try
         {
@@ -163,7 +166,7 @@ public sealed partial class MainWindow
         catch (Exception ex)
         {
             if (version != _spotVersion) return;
-            SpotBody.Background = ThemeBrushes.Get("CardBackgroundFillColorDefaultBrush");
+            SpotBody.Background = ThemeBrushes.Get("SolidBackgroundFillColorSecondaryBrush");
             SpotBody.Children.Clear();
             SpotBody.Children.Add(new TextBlock { Text = "Preview unavailable\n" + ex.Message, TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
@@ -174,6 +177,7 @@ public sealed partial class MainWindow
     {
         string path = entry.Path;
         string ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext == ".svg") return await TextPreview(entry, version);
         if (entry.SmartCategory == "Images")
         {
             using var bitmap = await BitmapFor(path, 2400);
@@ -223,21 +227,75 @@ public sealed partial class MainWindow
             return panel;
         }
         if (ext == ".obj") return await PreviewModel(path);
-        string body = await Task.Run(() =>
+        if (ext is ".zip" or ".tar" or ".7z" or ".rar" or ".gz" or ".docx" or ".xlsx" or ".pptx" or ".odt")
         {
-            if (ext == ".zip")
+            string listing = await Task.Run(() =>
             {
-                using var archive = ZipFile.OpenRead(path);
-                return string.Join("\n", archive.Entries.Take(3000).Select(e => $"{e.FullName}   {e.Length:N0} B"));
+                if (ext == ".zip")
+                {
+                    using var archive = ZipFile.OpenRead(path);
+                    return string.Join("\n", archive.Entries.Take(3000).Select(e => $"{e.FullName}   {e.Length:N0} B"));
+                }
+                if (ext is ".tar" or ".7z" or ".rar" or ".gz") return ListArchive(path);
+                return ExplorerLibrary.ReadDocument(path);
+            });
+            return PlainView(listing);
+        }
+        return await TextPreview(entry, version);
+    }
+
+    private static FrameworkElement PlainView(string text) => new ScrollViewer
+    {
+        Padding = new Thickness(24), IsTabStop = true,
+        Content = new TextBlock { Text = text, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap }
+    };
+
+    // Markdown is rendered; other text files are shown as highlighted source; binary files get a short note.
+    private async Task<FrameworkElement?> TextPreview(ExplorerEntry entry, int version)
+    {
+        string path = entry.Path;
+        bool markdown = Path.GetExtension(path).ToLowerInvariant() is ".md" or ".markdown" or ".mdown" or ".mdx";
+        var (text, truncated, lines) = await Task.Run(() =>
+        {
+            if (TextPreviewReader.Read(path) is not { } file) return ((string?)null, false, (List<List<CodeToken>>?)null);
+            var body = file.Text;
+            // Minified JSON and XML are easier to read laid out.
+            if (!file.Truncated && body.Length < 400_000 && body.AsSpan().Count('\n') < 3)
+            {
+                try { body = ExplorerLibrary.Format(path, body).ReplaceLineEndings("\n"); }
+                catch (Exception e) when (e is System.Text.Json.JsonException or System.Xml.XmlException) { }
             }
-            if (ext is ".tar" or ".7z" or ".rar" or ".gz") return ListArchive(path);
-            try { return ExplorerLibrary.Format(path, ExplorerLibrary.ReadDocument(path)); }
-            catch (Exception e) when (e is InvalidDataException or DecoderFallbackException) { return ExplorerLibrary.Hex(path); }
+            return (body, file.Truncated, markdown ? null : SyntaxHighlighter.Highlight(body.TrimEnd('\n'), entry.Name));
         });
-        if (body.Length < 35000 && (ext == ".md" || entry.SmartCategory == "Code"))
-            return StyledText(entry.Name, body, ext == ".md");
-        return new ScrollViewer { Padding = new Thickness(24), IsTabStop = true,
-            Content = new TextBlock { Text = body, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap } };
+        if (version != _spotVersion) return null;
+
+        var palette = PreviewPalette.Current();
+        SpotBody.Background = palette.Background;
+        bool Wanted() => version == _spotVersion;
+        FrameworkElement view;
+        if (text == null)
+        {
+            view = PreviewViews.Unsupported(entry.Name, new FileInfo(path).Length, palette, async () =>
+            {
+                var bytes = await Task.Run(() => ExplorerLibrary.Hex(path));
+                if (!Wanted()) return;
+                SpotBody.Children.Clear();
+                SpotBody.Children.Add(Sized(PreviewViews.Code(entry.Name + " (first 64 KB)", SyntaxHighlighter.Highlight(bytes.ReplaceLineEndings("\n"), "hex.txt"), false, palette, Wanted)));
+            });
+        }
+        else view = markdown
+            ? PreviewViews.Markdown(entry.Name, Path.GetDirectoryName(path)!, text, truncated, palette, Wanted)
+            : PreviewViews.Code(entry.Name, lines!, truncated, palette, Wanted);
+        return Sized(view);
+    }
+
+    // One steady size for every text preview, whatever the file holds.
+    private FrameworkElement Sized(FrameworkElement view)
+    {
+        var window = Navigation.XamlRoot.Size;
+        view.Width = Math.Clamp(window.Width - 120, 280, 1100);
+        view.Height = Math.Clamp(window.Height - 110, 240, 820);
+        return view;
     }
 
     private static string ListArchive(string path)

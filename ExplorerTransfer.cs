@@ -24,6 +24,8 @@ internal static class ExplorerTransfer
             throw new IOException("Cannot transfer a folder into itself.");
         if (Directory.Exists(dest) || File.Exists(dest) && (!replace || folder))
             throw new IOException("Destination already exists. Choose Keep both to avoid a merge.");
+        if (move) SafetyGuard.ThrowIfCritical(source);
+        if (replace && File.Exists(dest)) SafetyGuard.ThrowIfCritical(dest);
         if (move && string.Equals(Path.GetPathRoot(source), Path.GetPathRoot(dest), StringComparison.OrdinalIgnoreCase))
         {
             if (folder) Directory.Move(source, dest);

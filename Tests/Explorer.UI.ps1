@@ -129,8 +129,8 @@ try {
         $null = Find-ExplorerControl SpotClose
         $null = Find-ExplorerControl 'Spotlight sample document' NameProperty
         Send-ExplorerKey '{RIGHT}'
-        $title = Find-ExplorerControl SpotTitle
-        if ($title.Current.Name -ne 'B.png') { throw "Preview did not advance to image" }
+        $close = Find-ExplorerControl SpotClose
+        if ($close.Current.HelpText -ne 'B.png') { throw "Preview did not advance to image" }
         Send-ExplorerKey ' '
         Send-ExplorerKey '+{F10}'
         $null = Find-ExplorerControl 'Color label' NameProperty
@@ -144,7 +144,11 @@ try {
         Write-Output 'PASS keyboard navigation, text preview, next image and close'
         Send-ExplorerKey '^f'
         Send-ExplorerKey 'cleanapp.csproj'
-        $queryText = $search.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
+        for ($wait = 0; $wait -lt 20; $wait++) {
+            $queryText = $search.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
+            if ($queryText -eq 'cleanapp.csproj') { break }
+            Start-Sleep -Milliseconds 250
+        }
         if ($queryText -ne 'cleanapp.csproj') { throw "Expected the full filename in the search box, received $($queryText.Length) characters" }
         $watch = [Diagnostics.Stopwatch]::StartNew()
         $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'CleanApp.csproj')

@@ -18,46 +18,6 @@ namespace CleanApp;
 
 public sealed partial class MainWindow
 {
-    private FrameworkElement StyledText(string title, string text, bool markdown)
-    {
-        var block = new TextBlock { IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap };
-        var accent = ThemeBrushes.Get("AccentTextFillColorPrimaryBrush");
-        if (markdown)
-        {
-            bool code = false;
-            foreach (var line in text.ReplaceLineEndings("\n").Split('\n'))
-            {
-                if (line.StartsWith("\u0060\u0060\u0060")) { code = !code; continue; }
-                int heading = code ? 0 : line.TakeWhile(c => c == '#').Count();
-                if (heading is > 0 and <= 6 && line.ElementAtOrDefault(heading) == ' ')
-                    block.Inlines.Add(new Run { Text = line[(heading + 1)..], FontSize = 27 - heading * 2, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-                else if (code)
-                    block.Inlines.Add(new Run { Text = line, FontFamily = new FontFamily("Consolas"), Foreground = accent });
-                else
-                {
-                    var value = line.StartsWith("- ") || line.StartsWith("* ") ? "•  " + line[2..] : line;
-                    int index = 0;
-                    foreach (string part in value.Split("**"))
-                        block.Inlines.Add(new Run { Text = part, FontWeight = index++ % 2 == 0 ? Microsoft.UI.Text.FontWeights.Normal : Microsoft.UI.Text.FontWeights.Bold });
-                }
-                block.Inlines.Add(new LineBreak());
-            }
-        }
-        else
-        {
-            block.FontFamily = new FontFamily("Consolas");
-            int start = 0;
-            foreach (Match m in Regex.Matches(text, @"//[^\r\n]*|""(?:\\.|[^""\\])*""|\b(?:if|else|using|class|static|public|private|return|def|import|function|const|let|var|new|for|while|async|await|true|false|null|int|void|string)\b|\b\d+\b", RegexOptions.NonBacktracking))
-            {
-                if (m.Index > start) block.Inlines.Add(new Run { Text = text[start..m.Index] });
-                block.Inlines.Add(new Run { Text = m.Value, Foreground = accent, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-                start = m.Index + m.Length;
-            }
-            if (start < text.Length) block.Inlines.Add(new Run { Text = text[start..] });
-        }
-        return new ScrollViewer { Content = block, Padding = new Thickness(24) };
-    }
-
     private async Task<FrameworkElement> PreviewModel(string path)
     {
         var vertices = new List<Vector3>();

@@ -15,7 +15,17 @@
 - Local error log in `%LOCALAPPDATA%\CleanApp\logs`, opened from **About > Logs**. Unhandled errors are logged instead of closing the app.
 - Version number on the About page.
 
+- Microsoft Store packaging for x64 and ARM64 (`build-store.ps1`), with logos at every scale and a privacy policy.
+- Space-bar preview renders Markdown and highlights code in GitHub Light and Dark colors, on a solid background.
+- Warnings before ending important processes or deleting, renaming or cleaning important files; critical Windows processes and files are refused.
+- "Explore other apps" on the About page.
+
 ### Changed
+- The app no longer requires administrator rights; it offers **Restart as administrator** instead.
+- Device-wide file search uses a new saved index: results in milliseconds once loaded, including size, date and type searches.
+- Precompiled (ReadyToRun) release builds for faster startup and tab switching.
+- The .NET runtime ships with the app.
+- The weekly temporary-file cleanup is off until you turn it on.
 - Roomier layout: larger card padding and spacing, page margins that adapt to the window width, and content centred on very wide windows.
 - The Storage header buttons move to their own row on narrow windows.
 - Command palette rows are a single line; the longer description shows on hover.

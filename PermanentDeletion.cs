@@ -84,6 +84,7 @@ internal static class PermanentDeletion
             path.StartsWith(@"\\", StringComparison.Ordinal) || path.AsSpan(2).Contains(':'))
             throw new IOException("This folder is outside the reviewed directory.");
 
+        SafetyGuard.ThrowIfCritical(path);
         if (CleanupIndex.IsProtectedPath(path))
             throw new IOException("Protected system folders cannot be removed here.");
 
@@ -237,6 +238,7 @@ internal static class PermanentDeletion
     // instead of being unlinked, so it can be restored until the batch expires.
     internal static void Delete(string directory, CleanupItem item, string? recoveryBatch = null)
     {
+        SafetyGuard.ThrowIfCritical(item.Path);
         var path = Path.GetFullPath(item.Path);
         var root = Path.GetFullPath(directory);
         var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;

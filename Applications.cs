@@ -430,6 +430,13 @@ public sealed partial class MainWindow
         }
         if (choice == ContentDialogResult.Primary)
         {
+            // Drivers, runtimes and Microsoft components are often needed by Windows or other programs.
+            bool important = System.Text.RegularExpressions.Regex.IsMatch($"{app.Name} {app.Publisher}",
+                @"driver|chipset|firmware|redistributable|runtime|\.net|visual c\+\+|webview|directx|microsoft|intel|nvidia|amd |realtek",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!await SafetyGuard.Ask(ApplicationsPage.XamlRoot, $"Uninstall {app.Name}?", important
+                    ? "This looks like a driver, runtime or system component. Removing it can stop Windows, hardware or other programs from working. Do you wish to continue?"
+                    : "The app is removed from this PC. Do you wish to continue?")) return;
             AppsHeroSubtitle.Text = $"Uninstalling {app.Name}…";
             var (ok, msg) = await ApplicationsService.RunUninstallerAsync(app);
             if (!ok)
@@ -746,6 +753,7 @@ public sealed partial class MainWindow
                         XamlRoot = ApplicationsPage.XamlRoot
                     };
                     if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+                    if (!await SafetyGuard.ConfirmPaths(ApplicationsPage.XamlRoot, new[] { l.Location }, "Deleting")) return;
 
                     if (await Task.Run(() => ApplicationsService.DeleteLeftoverFolder(l.Location)))
                     {

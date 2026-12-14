@@ -190,7 +190,8 @@ internal static class ExplorerSearchEngine
         }
 
         bool marked = !string.IsNullOrEmpty(query.Tag) || !string.IsNullOrEmpty(query.ColorHex);
-        if (marked || (!query.SearchContent && !query.UseRegex && query.Text.Length > 0 &&
+        // Everything except content search and "this folder" is answered from the name index.
+        if (marked || (!query.SearchContent &&
             (query.Scope != ExplorerSearchScope.CurrentFolder || string.IsNullOrEmpty(currentLocation))))
         {
             var seen = new ConcurrentDictionary<string,byte>(StringComparer.OrdinalIgnoreCase);
@@ -199,7 +200,7 @@ internal static class ExplorerSearchEngine
                 token.ThrowIfCancellationRequested();
                 if (Volatile.Read(ref count) >= maxResults) return false;
                 string name = Path.GetFileName(path);
-                if (marked && !query.SearchContent && !MatchText(name)) return true;
+                if ((marked || regex != null) && !query.SearchContent && !MatchText(name)) return true;
                 string ext = Path.GetExtension(name);
                 if (extensions != null && !extensions.Contains(ext)) return true;
                 try
@@ -247,8 +248,22 @@ internal static class ExplorerSearchEngine
             }
             else
             {
+                var filtered = extensions != null || minSize.HasValue || maxSize.HasValue;
+                var indexQuery = new IndexQuery
+                {
+                    Term = regex == null ? query.Text.Trim() : "",
+                    Pattern = regex,
+                    Extensions = extensions,
+                    MinBytes = minSize,
+                    MaxBytes = maxSize,
+                    ModifiedAfterUtc = minDateUtc,
+                    ModifiedBeforeUtc = maxDateUtc,
+                    FilesOnly = filtered || maxDateUtc.HasValue,
+                    Kind = query.Category == "Any" ? null : (name, isFolder) =>
+                        query.Category == FileExplorerService.ClassifySmartCategory(isFolder, Path.GetExtension(name))
+                };
                 await Task.WhenAll(roots.Select(root => Task.Run(() =>
-                    ExplorerNameIndex.For(root).Find(query.Text, Accept, token), token)));
+                    ExplorerNameIndex.For(root).Find(indexQuery, Accept, token), token)));
             }
             return results.ToList();
         }

@@ -578,7 +578,7 @@ public sealed partial class MainWindow
             {
                 var card = new Border
                 {
-                    Background = Brush("CardBackgroundFillColorSecondaryBrush"),
+                    Background = Brush("SubtleFillColorSecondaryBrush"),
                     BorderBrush = Brush("CardStrokeColorDefaultBrush"),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(8),
@@ -808,7 +808,8 @@ public sealed partial class MainWindow
         var targetPane = _activePane;
         _searchPane = targetPane;
         // Show what the query was understood as, e.g. "Videos · over 2 GB · not changed since …".
-        string label = ExplorerSearchEngine.ResolveInlineDirectives(query).SummaryText;
+        var understood = ExplorerSearchEngine.ResolveInlineDirectives(query);
+        string label = understood.SummaryText, term = understood.UseRegex ? "" : understood.Text.Trim();
         targetPane.ShowSearchResults(label, new List<ExplorerEntry>(), loading: true);
 
         try
@@ -819,13 +820,13 @@ public sealed partial class MainWindow
                 batch => DispatcherQueue.TryEnqueue(() =>
                 {
                     if (!completed && !cts.IsCancellationRequested && _globalSearchCts == cts && !_lifetime.IsCancellationRequested)
-                        targetPane.ShowSearchResults(label, batch, loading: true);
+                        targetPane.ShowSearchResults(label, batch, loading: true, term);
                 }),
                 cts.Token);
 
             if (!cts.IsCancellationRequested && _globalSearchCts == cts)
             {
-                targetPane.ShowSearchResults(label, results, loading: false);
+                targetPane.ShowSearchResults(label, results, loading: false, term);
 
             }
         }

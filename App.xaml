@@ -7,7 +7,33 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- A soft square of the accent color behind section icons. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.12" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.16" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
             <x:Double x:Key="ContentDialogMaxWidth">920</x:Double>
+
+            <!-- Slightly rounder, thicker progress bars. -->
+            <x:Double x:Key="ProgressBarMinHeight">6</x:Double>
+            <x:Double x:Key="ProgressBarTrackHeight">6</x:Double>
+            <CornerRadius x:Key="ProgressBarCornerRadius">3</CornerRadius>
+            <CornerRadius x:Key="ProgressBarTrackCornerRadius">3</CornerRadius>
+
+            <Style x:Key="IconChip" TargetType="Border">
+                <Setter Property="Width" Value="34" />
+                <Setter Property="Height" Value="34" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Background" Value="{ThemeResource AccentSoftBrush}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

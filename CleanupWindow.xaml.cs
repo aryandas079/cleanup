@@ -251,6 +251,17 @@ public sealed partial class CleanupWindow : Window
                 .Select(g => $"{g.Key}   ·   {g.Count():N0}   ·   {SystemData.Size(g.Sum(i => i.Bytes))}"));
             string? warning = simulation.Flagged.Count == 0 ? null :
                 $"{simulation.Flagged.Count:N0} files that other apps may need are left out, for example {simulation.Flagged[0].Item.Name}: {simulation.Flagged[0].Reason}.";
+            var (safe, important) = await Task.Run(() =>
+            {
+                var rated = files.Select(f => (File: f, Risk: SafetyGuard.Path(f.Path))).ToList();
+                return (rated.Where(r => r.Risk != Risk.Critical).Select(r => r.File).ToArray(),
+                    rated.Where(r => r.Risk == Risk.Important).Select(r => r.File.Path).ToList());
+            });
+            files = safe;
+            if (files.Length == 0) { Notice.Text = "These are critical system files, so nothing was cleaned."; return; }
+            if (important.Count > 0 && !await SafetyGuard.Ask(Surface.XamlRoot, "Important system files",
+                    $"{important.Count:N0} of these are system, program or configuration files, for example:\n{important[0]}\n\nDeleting them can break Windows or an app. Do you wish to continue?"))
+                return;
             var choice = await FileActions.ConfirmCleanup(Surface.XamlRoot,
                 $"Clean up {files.Length:N0} {(files.Length == 1 ? "file" : "files")}?",
                 $"{scope}\n\nFrees about {SystemData.Size(simulation.Reclaim)}.\n\n{categories}", warning);
@@ -383,6 +394,7 @@ public sealed partial class CleanupWindow : Window
                 return;
             }
 
+            if (!await SafetyGuard.ConfirmPaths(Surface.XamlRoot, new[] { item.Path }, "Deleting")) return;
             var recovery = permanent ? null : Quarantine.NewBatch(item.Name);
             try { await Task.Run(() => PermanentDeletion.Delete(directory, item, recovery)); }
             catch (Exception error) when (StorageReader.Unavailable(error) || error is Win32Exception)

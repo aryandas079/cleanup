@@ -355,6 +355,7 @@ public sealed partial class MainWindow
             var file = new CleanupItem(entry.Path, "File", "Check that you no longer need this file.",
                 entry.Bytes, entry.WrittenUtc, entry.CreatedUtc);
             var flags = await Task.Run(() => Dependencies.Check(new[] { entry.Path }, CancellationToken.None));
+            if (!await SafetyGuard.ConfirmPaths(StoragePage.XamlRoot, new[] { entry.Path }, "Deleting")) return;
             var choice = await FileActions.ConfirmCleanup(StoragePage.XamlRoot, "Clean up this file?",
                 $"{entry.Path}\n\n{Size(entry.Bytes)}\nModified {entry.WrittenUtc.ToLocalTime():g}",
                 flags.TryGetValue(entry.Path, out var reason) ? $"Another app may need this file: {reason}." : null);
@@ -369,6 +370,7 @@ public sealed partial class MainWindow
 
         async Task DeleteFolder(StorageEntry entry)
         {
+            if (!await SafetyGuard.ConfirmPaths(StoragePage.XamlRoot, new[] { entry.Path }, "Deleting")) return;
             var choice = await FileActions.ConfirmCleanup(StoragePage.XamlRoot, "Clean up this folder?",
                 $"{entry.Path}\n\n{Size(entry.Bytes)}\n\nEverything inside the folder is cleaned up.",
                 await FolderWarning(entry.Path));

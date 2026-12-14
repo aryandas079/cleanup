@@ -86,6 +86,7 @@ internal static class MemoryManager
             {
                 using var proc = Process.GetProcessById(pid);
                 if (proc.HasExited) continue;
+                if (SafetyGuard.ProcessById(pid) == Risk.Critical) { failed++; error ??= "Windows needs this process"; continue; }
                 proc.Kill();
                 proc.WaitForExit(1500);
                 killed++;
@@ -400,6 +401,16 @@ public sealed partial class MainWindow
         endButton.Click += async (_, _) =>
         {
             if (endButton.Tag is not MemoryConsumer target) return;
+            var risk = await Task.Run(() => SafetyGuard.Process(target.Name, target.Pids));
+            if (risk == Risk.Critical)
+            {
+                await SafetyGuard.Tell(Navigation.XamlRoot, "Blocked to protect Windows",
+                    $"{target.Name} is a critical system process. Ending it can crash Windows with a blue screen, so CleanApp does not allow it.");
+                return;
+            }
+            if (risk == Risk.Important && !await SafetyGuard.Ask(Navigation.XamlRoot, $"End {target.Name}?",
+                    "This is an important system process. Ending it can make Windows unstable, sign you out or lose unsaved work. Do you wish to continue?"))
+                return;
             endButton.IsEnabled = false;
             var outcome = await Task.Run(() => MemoryManager.EndTask(target.Pids));
             if (_lifetime.IsCancellationRequested) return;
@@ -421,7 +432,8 @@ public sealed partial class MainWindow
         row.Count.Visibility = item.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         row.Size.Text = Size(item.Bytes);
         row.EndButton.Tag = item;
-        row.EndButton.IsEnabled = !item.Protected && !_trimming;
+        // Critical processes stay clickable so the button can explain why they are not ended.
+        row.EndButton.IsEnabled = !_trimming;
         if (row.IconPath != item.IconPath)
         {
             var badge = CreateAppIconBadge(item.IconPath, "\uE756");

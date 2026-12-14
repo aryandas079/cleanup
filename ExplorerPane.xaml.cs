@@ -292,7 +292,7 @@ public sealed partial class ExplorerPane : UserControl
                 CornerRadius = new CornerRadius(6),
                 BorderThickness = new Thickness(selected ? 1 : 0),
                 Background = selected
-                    ? ThemeBrushes.Get("CardBackgroundFillColorSecondaryBrush")
+                    ? ThemeBrushes.Get("SubtleFillColorSecondaryBrush")
                     : new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderBrush = selected
                     ? ThemeBrushes.Get("CardStrokeColorDefaultBrush")
@@ -451,7 +451,7 @@ public sealed partial class ExplorerPane : UserControl
         {
             var card = new Border
             {
-                Background = ThemeBrushes.Get("CardBackgroundFillColorSecondaryBrush"),
+                Background = ThemeBrushes.Get("SubtleFillColorSecondaryBrush"),
                 BorderBrush = ThemeBrushes.Get("CardStrokeColorDefaultBrush"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(9),
@@ -525,7 +525,8 @@ public sealed partial class ExplorerPane : UserControl
         StatusText.Text = $"{drives.Count:N0} {(drives.Count == 1 ? "drive" : "drives")}";
     }
 
-    internal void ShowSearchResults(string label, List<ExplorerEntry> results, bool loading)
+    // term: the name being searched for, so the closest matches come first.
+    internal void ShowSearchResults(string label, List<ExplorerEntry> results, bool loading, string term = "")
     {
         _loadCts?.Cancel();
         var prior = _searchMode && _searchLabel == label ? (CurrentList.SelectedItem as ExplorerEntry)?.Path : null;
@@ -544,6 +545,11 @@ public sealed partial class ExplorerPane : UserControl
         var sorted = FileExplorerService.Sort(_rawEntries, SearchBox.Text.Trim(), _tagFilter, _sortField, _sortDescending);
         if (_tiles || _groupMode == ExplorerGroupMode.None)
         {
+            // Exact name first, then names that start with the term; the chosen sort order holds within each.
+            if (term.Length > 0)
+                sorted = sorted.OrderBy(e => e.Name.Equals(term, StringComparison.OrdinalIgnoreCase) ? 0
+                    : Path.GetFileNameWithoutExtension(e.Name).Equals(term, StringComparison.OrdinalIgnoreCase) ? 1
+                    : e.Name.StartsWith(term, StringComparison.OrdinalIgnoreCase) ? 2 : 3).ToList();
             GroupedSource.Source = null;
             CurrentList.ItemsSource = sorted;
         }
@@ -870,6 +876,7 @@ public sealed partial class ExplorerPane : UserControl
             if (string.IsNullOrEmpty(nextName) || nextName == entry.Name || !ValidName(nextName)) return;
             string dir = Path.GetDirectoryName(entry.Path)!;
             string newPath = Path.Combine(dir, nextName);
+            if (!await SafetyGuard.ConfirmPaths(XamlRoot, new[] { entry.Path }, "Renaming")) return;
             try
             {
                 if (entry.IsFolder) Directory.Move(entry.Path, newPath);
@@ -887,6 +894,7 @@ public sealed partial class ExplorerPane : UserControl
 
         var previews = await ExplorerDialogs.ShowBulkRenameAsync(XamlRoot, entries);
         if (previews == null || previews.Count == 0) return;
+        if (!await SafetyGuard.ConfirmPaths(XamlRoot, previews.Select(p => p.OldPath).ToList(), "Renaming")) return;
 
         var pairs = new List<(string OldPath, string NewPath)>();
         ExplorerOperationQueue.Shared.Enqueue($"Bulk rename {previews.Count} items", previews.Count, job =>
@@ -913,6 +921,7 @@ public sealed partial class ExplorerPane : UserControl
     {
         if (entries.Count == 0) return;
         var paths = entries.Select(e => e.Path).ToArray();
+        if (!await SafetyGuard.ConfirmPaths(XamlRoot, paths, "Deleting")) return;
         bool ok = await Task.Run(() => FileTransferHelper.SendToRecycleBin(paths));
         if (!ok) StatusText.Text = "Some items could not be moved to Recycle Bin.";
         await LoadCurrentAsync();
@@ -921,6 +930,7 @@ public sealed partial class ExplorerPane : UserControl
     internal async Task PermanentDeleteEntriesAsync(List<ExplorerEntry> entries)
     {
         if (entries.Count == 0 || (string.IsNullOrEmpty(CurrentLocation) && !_searchMode)) return;
+        if (!await SafetyGuard.ConfirmPaths(XamlRoot, entries.Select(e => e.Path).ToList(), "Deleting")) return;
         if (entries.Count == 1)
         {
             var e = entries[0];

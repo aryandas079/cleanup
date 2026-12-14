@@ -12,6 +12,9 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
     <!-- Ship the .NET runtime with the app, so it runs on PCs that do not have .NET installed. -->
     <SelfContained>true</SelfContained>
+    <!-- Precompile to native code so startup and the first visit to each page do not wait for the JIT.
+         Applies when publishing and to the Store package. -->
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRun>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
@@ -42,6 +45,8 @@
     <PackageReference Include="System.Management" Version="10.0.13" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
     <Content Include="Assets\cleanup.ico" TargetPath="Assets\SweepingC.ico" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <!-- Only the parts of the Windows App SDK the app uses; the full package also ships AI and ML runtimes (about 17 MB). -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" Version="2.7.2" />
   </ItemGroup>
 </Project>
