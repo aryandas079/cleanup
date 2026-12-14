@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Store package. Before submitting, replace Identity Name, Publisher and PublisherDisplayName with the
-     values Partner Center shows under Product management > Product identity (see STORE.md). -->
+<!-- Store package. Identity values are from Partner Center > Product identity for CrispHaze (Store ID 9N2S0KX4DN34). -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -8,11 +7,11 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap desktop rescap">
 
-  <Identity Name="AryanDas.CrispHaze" Publisher="CN=AryanDas" Version="1.0.0.0" />
+  <Identity Name="aryandas.CrispHaze" Publisher="CN=9FA4E46E-AD2E-4E91-9066-830E5AA934BC" Version="1.0.0.0" />
 
   <Properties>
     <DisplayName>CrispHaze</DisplayName>
-    <PublisherDisplayName>Aryan Das</PublisherDisplayName>
+    <PublisherDisplayName>aryandas</PublisherDisplayName>
     <Logo>Assets\Store\StoreLogo.png</Logo>
   </Properties>
 
