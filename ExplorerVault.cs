@@ -3,7 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal static class ExplorerVault
 {

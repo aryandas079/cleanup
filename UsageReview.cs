@@ -7,7 +7,7 @@ using System.Threading;
 using Microsoft.Win32;
 using Windows.Management.Deployment;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal record Software(string Name, string Version, string Publisher, string Location, long Bytes, DateTime? Last, string IconPath = "")
 {

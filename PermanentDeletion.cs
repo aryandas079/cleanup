@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal static class PermanentDeletion
 {

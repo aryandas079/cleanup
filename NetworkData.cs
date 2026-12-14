@@ -14,7 +14,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Windows.Networking.Connectivity;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal record AdapterTelemetry(
     string Name,
@@ -120,7 +120,7 @@ internal static class NetworkService
 
     static NetworkService()
     {
-        SpeedHttp.DefaultRequestHeaders.UserAgent.ParseAdd("Clearview-NetworkMonitor/1.0");
+        SpeedHttp.DefaultRequestHeaders.UserAgent.ParseAdd("CrispHaze-NetworkMonitor/1.0");
     }
 
     internal static NetworkSpeedSnapshot ReadLiveSpeedAndWifi(bool refreshWifi = true)

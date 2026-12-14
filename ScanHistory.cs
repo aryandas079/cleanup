@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 // Snapshots of folder sizes taken after each full drive scan, plus cheap free-space
 // samples, so the app can say what grew between two scans and where free space went.

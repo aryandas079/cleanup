@@ -1,4 +1,4 @@
-# Draws every logo size the Store package needs from Assets\cleanup.png into Assets\Store.
+# Draws every logo size the Store package needs from Assets\CrispHaze.png into Assets\Store.
 # Run from the repository root with Windows PowerShell. Re-run after changing the source logo.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -89,7 +89,7 @@ public static class StoreArt
 $root = Split-Path $PSScriptRoot -Parent
 $out = Join-Path $root 'Assets\Store'
 $null = New-Item -ItemType Directory -Force $out
-$mark = [StoreArt]::Mark((Join-Path $root 'Assets\cleanup.png'))
+$mark = [StoreArt]::Mark((Join-Path $root 'Assets\CrispHaze.png'))
 
 foreach ($scale in 100, 125, 150, 200, 400) {
     $px = { param($n) [int][Math]::Round($n * $scale / 100.0, [MidpointRounding]::AwayFromZero) }

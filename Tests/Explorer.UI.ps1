@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $folder = (Resolve-Path $Output).Path
 # Use the standard-user test build.
-$process = Start-Process -FilePath "$folder\cleanup.exe" -WorkingDirectory $folder -PassThru
+$process = Start-Process -FilePath "$folder\CrispHaze.exe" -WorkingDirectory $folder -PassThru
 try {
     $window = $null
     for ($i=0; $i -lt 140; $i++) {
@@ -87,7 +87,7 @@ try {
         $fixture = Join-Path (Resolve-Path obj).Path ('preview-' + [guid]::NewGuid().ToString('N'))
         $null = New-Item -ItemType Directory $fixture
         [IO.File]::WriteAllText("$fixture\A.txt", 'Spotlight sample document')
-        Copy-Item 'Assets\cleanup.png' "$fixture\B.png"
+        Copy-Item 'Assets\CrispHaze.png' "$fixture\B.png"
         $search = Find-ExplorerControl GlobalSearchBox
         $search.SetFocus()
         Send-ExplorerKey '%1'
@@ -143,15 +143,15 @@ try {
         Send-ExplorerKey '^w'
         Write-Output 'PASS keyboard navigation, text preview, next image and close'
         Send-ExplorerKey '^f'
-        Send-ExplorerKey 'cleanapp.csproj'
+        Send-ExplorerKey 'crisphaze.csproj'
         for ($wait = 0; $wait -lt 20; $wait++) {
             $queryText = $search.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
-            if ($queryText -eq 'cleanapp.csproj') { break }
+            if ($queryText -eq 'crisphaze.csproj') { break }
             Start-Sleep -Milliseconds 250
         }
-        if ($queryText -ne 'cleanapp.csproj') { throw "Expected the full filename in the search box, received $($queryText.Length) characters" }
+        if ($queryText -ne 'crisphaze.csproj') { throw "Expected the full filename in the search box, received $($queryText.Length) characters" }
         $watch = [Diagnostics.Stopwatch]::StartNew()
-        $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'CleanApp.csproj')
+        $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'CrispHaze.csproj')
         do {
             $hit = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)
             if ($hit) { break }
@@ -162,7 +162,7 @@ try {
                 $label = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,$id))
                 if ($label) { Write-Output $label.Current.Name }
             }
-            throw 'Device-wide incremental search did not find CleanApp.csproj' }
+            throw 'Device-wide incremental search did not find CrispHaze.csproj' }
         Write-Output 'PASS device-wide search as you type'
         Send-ExplorerKey '{ESC}'
     }

@@ -10,7 +10,7 @@ using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed partial class MainWindow
 {
@@ -193,7 +193,7 @@ public sealed partial class MainWindow
         bool wanted = SettingsStartupToggle.IsOn;
         var problem = await AppSettingsStore.SetLaunchAtStartupAsync(wanted);
         SettingsActionStatusText.Text = problem
-            ?? (wanted ? "Clearview added to Windows startup." : "Clearview removed from Windows startup.");
+            ?? (wanted ? "CrispHaze added to Windows startup." : "CrispHaze removed from Windows startup.");
         if (problem != null) await ShowStartupStateAsync();
     }
 

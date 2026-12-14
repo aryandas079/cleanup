@@ -13,7 +13,7 @@ using Microsoft.UI.Xaml.Controls;
 using Windows.Storage;
 using Windows.ApplicationModel.DataTransfer;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed partial class MainWindow
 {

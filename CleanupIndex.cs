@@ -5,7 +5,7 @@ using System.IO;
 using System.IO.Enumeration;
 using System.Linq;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed record CleanupItem(
     string Path,

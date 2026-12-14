@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal record Detail(string Label, string Value);
 internal record Section(string Name, string Summary, List<Detail> Details);

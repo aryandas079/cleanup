@@ -1,8 +1,8 @@
 <UserControl
-    x:Class="CleanApp.ExplorerPane"
+    x:Class="CrispHaze.ExplorerPane"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:CleanApp"
+    xmlns:local="using:CrispHaze"
     PointerPressed="Pane_PointerPressed">
     <UserControl.Resources>
         <CollectionViewSource x:Name="GroupedSource" IsSourceGrouped="True" />

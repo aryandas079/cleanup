@@ -6,7 +6,7 @@ using System.Threading;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal sealed record CleanupSimulation(
     List<CleanupItem> Safe,

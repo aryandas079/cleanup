@@ -10,7 +10,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Win32.SafeHandles;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 /// <summary>Critical items are never touched. Important items need a clear "Continue" from the person.</summary>
 internal enum Risk { Normal, Important, Critical }
@@ -146,7 +146,7 @@ internal static class SafetyGuard
     public static void ThrowIfCritical(string path)
     {
         if (Path(path) == Risk.Critical)
-            throw new IOException($"Windows needs this item, so Clearview will not change it: {path}");
+            throw new IOException($"Windows needs this item, so CrispHaze will not change it: {path}");
     }
 
     // ---- Dialogs ----
@@ -159,7 +159,7 @@ internal static class SafetyGuard
             (paths.FirstOrDefault(p => Path(p) == Risk.Critical), paths.Where(p => Path(p) == Risk.Important).Take(4).ToList()));
         if (blocked != null)
         {
-            await Tell(root, "Blocked to protect Windows", $"{blocked}\n\nThis is a critical system file or folder. {action} it can stop Windows from working, so Clearview does not allow it.");
+            await Tell(root, "Blocked to protect Windows", $"{blocked}\n\nThis is a critical system file or folder. {action} it can stop Windows from working, so CrispHaze does not allow it.");
             return false;
         }
         if (important.Count == 0) return true;

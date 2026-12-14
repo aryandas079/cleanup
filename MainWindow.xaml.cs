@@ -8,7 +8,7 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed partial class MainWindow : Window
 {

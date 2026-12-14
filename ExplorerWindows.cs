@@ -11,7 +11,7 @@ using Windows.Storage;
 using Windows.Storage.Search;
 using Path = System.IO.Path;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed partial class MainWindow
 {

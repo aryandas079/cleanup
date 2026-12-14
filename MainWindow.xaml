@@ -1,9 +1,9 @@
 <Window
-    x:Class="CleanApp.MainWindow"
+    x:Class="CrispHaze.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:CleanApp"
-    Title="Clearview">
+    xmlns:local="using:CrispHaze"
+    Title="CrispHaze">
     <NavigationView x:Name="Navigation"
         PreviewKeyDown="App_PreviewKeyDown"
         PaneDisplayMode="LeftCompact"
@@ -1106,7 +1106,7 @@
                         <Border Style="{StaticResource PanelStyle}" Padding="32,26">
                             <StackPanel Spacing="18">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="Star &amp; Support Clearview" FontSize="22" FontWeight="SemiBold" />
+                                    <TextBlock Text="Star &amp; Support CrispHaze" FontSize="22" FontWeight="SemiBold" />
                                 </StackPanel>
                                 <Grid x:Name="SupportCards" ColumnSpacing="16" RowSpacing="12" SizeChanged="SupportCards_SizeChanged">
                                     <Grid.ColumnDefinitions>
@@ -1129,9 +1129,9 @@
                                             </Border>
                                             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Text="Star our app on GitHub" FontSize="16" FontWeight="SemiBold" />
-                                                <TextBlock Text="aryandas079/cleanup" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" />
+                                                <TextBlock Text="aryandas079/crisphaze" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" />
                                             </StackPanel>
-                                            <Button Grid.Column="2" Content="Star on GitHub" Style="{ThemeResource AccentButtonStyle}" Click="OpenExternalUrl_Click" Tag="https://github.com/aryandas079/cleanup" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Content="Star on GitHub" Style="{ThemeResource AccentButtonStyle}" Click="OpenExternalUrl_Click" Tag="https://github.com/aryandas079/crisphaze" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                     <Border x:Name="OtherAppsCard" Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12" Padding="20,18">
@@ -1163,13 +1163,13 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="3" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock Text="Clearview" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <local:InfoTip Text="Clearview: PC Cleaner, Search &amp; Storage Insights" />
+                                        <TextBlock Text="CrispHaze" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <local:InfoTip Text="CrispHaze: PC Cleaner, Search &amp; Storage Insights" />
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                     <TextBlock x:Name="AboutVersionText" Text="Version" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" VerticalAlignment="Center" />
-                                    <HyperlinkButton Content="Privacy" NavigateUri="https://github.com/aryandas079/cleanup/blob/main/PRIVACY.md" />
+                                    <HyperlinkButton Content="Privacy" NavigateUri="https://github.com/aryandas079/crisphaze/blob/main/PRIVACY.md" />
                                     <HyperlinkButton Content="Logs" Click="OpenLogs_Click" ToolTipService.ToolTip="Open the folder with the app's error log" />
                                 </StackPanel>
                             </Grid>
@@ -1277,7 +1277,7 @@
                                         <FontIcon Glyph="&#xE7EF;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                             <TextBlock Text="Administrator access" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
-                                            <local:InfoTip Text="Clearview runs with normal permissions. Restart it as administrator to scan and clean protected folders and to read more hardware details." />
+                                            <local:InfoTip Text="CrispHaze runs with normal permissions. Restart it as administrator to scan and clean protected folders and to read more hardware details." />
                                         </StackPanel>
                                         <Button Grid.Column="2" Content="Restart as administrator" Click="RestartElevated_Click" />
                                     </Grid>
@@ -1292,8 +1292,8 @@
                                         <FontIcon Glyph="&#xE7E8;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="Run Clearview at Windows startup" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
-                                                <local:InfoTip Text="Start Clearview when you sign in to Windows" />
+                                                <TextBlock Text="Run CrispHaze at Windows startup" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <local:InfoTip Text="Start CrispHaze when you sign in to Windows" />
                                             </StackPanel>
                                         </StackPanel>
                                         <ToggleSwitch x:Name="SettingsStartupToggle" Grid.Column="2" IsOn="False" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsStartup_Toggled" />
@@ -1311,7 +1311,7 @@
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <TextBlock Text="Default startup tab" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
-                                                <local:InfoTip Text="Section displayed automatically when launching Clearview" />
+                                                <local:InfoTip Text="Section displayed automatically when launching CrispHaze" />
                                             </StackPanel>
                                         </StackPanel>
                                         <ComboBox x:Name="SettingsDefaultTabBox" Grid.Column="2" SelectedIndex="0" MinWidth="160" SelectionChanged="SettingsDefaultTab_Changed">
@@ -1384,7 +1384,7 @@
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <TextBlock Text="Run background automation checks" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
-                                                <local:InfoTip Text="Automatically evaluate due rules while Clearview is open" />
+                                                <local:InfoTip Text="Automatically evaluate due rules while CrispHaze is open" />
                                             </StackPanel>
                                         </StackPanel>
                                         <ToggleSwitch x:Name="SettingsAutomationToggle" Grid.Column="2" IsOn="True" OnContent="On" OffContent="Off" MinWidth="0" Toggled="SettingsToggle_Changed" />

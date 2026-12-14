@@ -8,7 +8,7 @@ using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.System;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal static class FileActions
 {

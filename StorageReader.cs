@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal record LargeItem(string Path, bool Folder, long Bytes, DateTime Last);
 internal record ScanResult(List<LargeItem> Items, long Files, int Skipped);

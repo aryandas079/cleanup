@@ -14,7 +14,7 @@ using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 using Path = System.IO.Path;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed partial class MainWindow
 {

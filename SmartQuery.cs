@@ -1,7 +1,7 @@
 using System;
 using System.Text.RegularExpressions;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 // Reads plain-language file queries such as "videos over 2GB older than 6 months" and
 // turns them into search filters. Words it does not recognise stay as the name filter.

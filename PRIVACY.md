@@ -1,8 +1,8 @@
-# Clearview privacy policy
+# CrispHaze privacy policy
 
 Last updated: 14 December 2026
 
-Clearview works on your PC. It has no accounts, no advertising and no telemetry, and the developer does not collect or receive any of your data.
+CrispHaze works on your PC. It has no accounts, no advertising and no telemetry, and the developer does not collect or receive any of your data.
 
 ## What the app reads and stores on your PC
 
@@ -20,4 +20,4 @@ The optional file assistant talks only to an Ollama model running on your own PC
 
 ## Contact
 
-Open an issue at https://github.com/aryandas079/cleanup/issues.
+Open an issue at https://github.com/aryandas079/crisphaze/issues.

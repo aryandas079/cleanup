@@ -13,7 +13,7 @@ using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI.Text;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public sealed partial class ExplorerPane : UserControl
 {

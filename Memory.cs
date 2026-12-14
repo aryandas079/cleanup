@@ -10,9 +10,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Win32.SafeHandles;
 using Windows.UI.Text;
-using static CleanApp.SystemData;
+using static CrispHaze.SystemData;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal sealed record MemoryConsumer(string Name, int Count, long Bytes, int[] Pids, bool Protected, string IconPath = "");
 
@@ -21,7 +21,7 @@ internal static class MemoryManager
     private static readonly HashSet<string> ProtectedProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
         "Idle", "System", "Registry", "Memory Compression", "Secure System",
-        "smss", "csrss", "wininit", "winlogon", "services", "lsass", "cleanup"
+        "smss", "csrss", "wininit", "winlogon", "services", "lsass", "CrispHaze"
     };
 
     internal static List<MemoryConsumer> TopConsumers(int limit = 25)
@@ -405,7 +405,7 @@ public sealed partial class MainWindow
             if (risk == Risk.Critical)
             {
                 await SafetyGuard.Tell(Navigation.XamlRoot, "Blocked to protect Windows",
-                    $"{target.Name} is a critical system process. Ending it can crash Windows with a blue screen, so Clearview does not allow it.");
+                    $"{target.Name} is a critical system process. Ending it can crash Windows with a blue screen, so CrispHaze does not allow it.");
                 return;
             }
             if (risk == Risk.Important && !await SafetyGuard.Ask(Navigation.XamlRoot, $"End {target.Name}?",

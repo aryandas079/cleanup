@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Net.NetworkInformation;
 using System.Diagnostics;
-using static CleanApp.SystemData;
+using static CrispHaze.SystemData;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal static class DiskData
 {

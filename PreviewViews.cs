@@ -12,7 +12,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.UI;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 /// <summary>Reads just enough of a file to preview it, and says when it is not text at all.</summary>
 internal static class TextPreviewReader

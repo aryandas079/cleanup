@@ -1,7 +1,7 @@
 using System;
 using Microsoft.UI.Xaml;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 public partial class App : Application
 {

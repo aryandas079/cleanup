@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace CleanApp;
+namespace CrispHaze;
 
 internal static class ExplorerTransfer
 {
