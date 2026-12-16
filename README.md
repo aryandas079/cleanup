@@ -1,3 +1,4 @@
+
 <div align="center">
 
 <img src="Assets/Store/Square44x44Logo.scale-200.png" width="72" alt="CrispHaze logo">
@@ -16,6 +17,16 @@ A clean, fast, open-source cleaner, file manager and system monitor for Windows.
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![WinUI 3](https://img.shields.io/badge/UI-WinUI%203-2E6B47)
 [![Stars](https://img.shields.io/badge/stars-give%20a%20star-yellow?logo=github)](https://github.com/aryandas079/crisphaze/stargazers)
+
+<br>
+
+<a href="https://apps.microsoft.com/detail/9N2S0KX4DN34">
+  <img src="https://get.microsoft.com/images/en-us%20dark.svg"
+       alt="Get CrispHaze from Microsoft Store"
+       width="220"/>
+</a>
+
+<br><br>
 
 <img src="docs/images/dashboard.png" width="900" alt="CrispHaze home screen with system overview, memory and storage">
 
@@ -48,7 +59,23 @@ A clean, fast, open-source cleaner, file manager and system monitor for Windows.
 
 </details>
 
+
 ## Get it
+
+### Microsoft Store (Recommended)
+
+Download CrispHaze directly from the Microsoft Store.
+
+<a href="https://apps.microsoft.com/detail/9N2S0KX4DN34">
+  <img src="https://get.microsoft.com/images/en-us%20dark.svg"
+       alt="Get CrispHaze from Microsoft Store"
+       width="220"/>
+</a>
+
+### Build from source
+
+To build it yourself, you need Visual Studio 2026 (or Build Tools) with the Windows App SDK workload:
+
 
 There is no prebuilt download yet, and a Microsoft Store release is being prepared. To build it yourself you need Visual Studio 2026 (or Build Tools) with the Windows App SDK workload:
 
