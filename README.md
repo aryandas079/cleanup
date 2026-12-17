@@ -72,19 +72,18 @@ Download CrispHaze directly from the Microsoft Store.
        width="220"/>
 </a>
 
+**GitHub Releases:** Download the portable x64 zip archive from [GitHub Releases](https://github.com/aryandas079/crisphaze/releases/latest) (also includes the MSIX package and installer script).
+
 ### Build from source
 
-To build it yourself, you need Visual Studio 2026 (or Build Tools) with the Windows App SDK workload:
-
-
-There is no prebuilt download yet, and a Microsoft Store release is being prepared. To build it yourself you need Visual Studio 2026 (or Build Tools) with the Windows App SDK workload:
+To build it yourself, you need Visual Studio 2026 (or Build Tools) with the Windows App SDK workload. Run the build from the **Developer PowerShell for Visual Studio**:
 
 ```powershell
 git clone https://github.com/aryandas079/crisphaze
 ```
 
 ```powershell
-cd crisphaze; & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" CrispHaze.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
+cd crisphaze; msbuild CrispHaze.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
 ```
 
 Then run `CrispHaze.exe` from `bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\`. .NET is included in the output.
